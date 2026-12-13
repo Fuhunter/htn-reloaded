@@ -1,18 +1,17 @@
 <?php
 
 define('IN_HTN',1);
-include 'gres.php';
-include 'layout.php';
+require_once __DIR__ . '/gres.php';
 
-$url=$_SERVER['PHP_SELF'];
+$url=($_SERVER['PHP_SELF'] ?? '');
 $url=substr($url,strlen($url)-strpos(strrev($url),'/'));
 $url=trim(strrev(strstr(strrev($url),'.')),'.');
 list($server, $usrid)=explode('-', $url);
 $server=(int)$server;
 $usrid=(int)$usrid;
 
-if(!mysql_select_db(dbname($server))) exit;
-$usr=getuser($usrid);
+if(!db_select_db($dbc->dbname($server))) exit;
+$usr=$get->get_User($usrid);
 if($usr===false || $usr['bigacc']!='yes') exit;
 if($usr['enable_usrimg']=='no') exit;
 
@@ -29,7 +28,7 @@ if(file_exists($imgfile)!=true) {
   if(stristr($option,'points')!=false) $w[1]=imagefontwidth(2)*strlen($usr['points'].' Punkte');
   if(stristr($option,'ranking')!=false) $w[2]=imagefontwidth(2)*strlen('Platz '.$usr['rank']);
   if(stristr($option,'cluster')!=false) {
-    $c=getcluster($usr['cluster']);
+    $c=$get->get_Cluster($usr['cluster']);
     if($c!==false)
       $w[3]=imagefontwidth(2)*strlen($c['code']);
   }

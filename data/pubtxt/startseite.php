@@ -2,19 +2,19 @@
                                                         
 <?php
 
-include_once('./config.php');
-$langl = new lang; 
+$langl = new lang();
 
 $langl->includeLang('de', 'data/pubtxt/startseite');
 
-$s1='checked="checked" '; $s2='';
-if(substr_count(($_COOKIE['htnLoginData4']),'|')==2)
+$usrname = '';
+$pwd = '';
+$sv = '';
+if(substr_count((($_COOKIE['htnLoginData4'] ?? '')),'|')==2)
 {
-  list($server,$usrname,$pwd) = explode('|',$_COOKIE['htnLoginData4']);
+  list($server,$usrname,$pwd) = explode('|',($_COOKIE['htnLoginData4'] ?? ''));
   $server = (int)$server;
   $usrname = htmlentities($usrname);
   $pwd = htmlentities($pwd);
-  eval("\$s$server='checked=\"checked\" ';");
 	$usrname="value=\"$usrname\" ";	$pwd='value="[xpwd]" ';
 	$sv='checked="checked" ';
 }
@@ -51,7 +51,9 @@ $get = new get();
 $game = new game();
 
 $c = $get->get_news();
-echo $game->infobox(nl2br($c['titel']), 'info', nl2br($c['news']), 'id');
+if ($c !== false) {
+    echo $game->infobox(nl2br($c['titel']), 'info', nl2br($c['news']), 'id');
+}
 ?>
 </p>
 </div>

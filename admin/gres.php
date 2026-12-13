@@ -6,7 +6,7 @@ if ( !defined('IN_HTN') )
 
 $_query_cnt = 0;
 
-define('LF', "\n");
+if (!defined('LF')) define('LF', "\n");
 
 function zeile($var)
 { 
@@ -15,7 +15,7 @@ function zeile($var)
  return $var;
 }
 
-if ( file_exists('data/work.txt')== true || file_exists('data/mysql-backup.txt')==true)
+if ( file_exists(__DIR__ . '/../data/work.txt')== true || file_exists(__DIR__ . '/../data/mysql-backup.txt')==true)
 {
   $STYLESHEET = 'crystal';
   include_once('layout.php');
@@ -26,7 +26,7 @@ if ( file_exists('data/work.txt')== true || file_exists('data/mysql-backup.txt')
   <div class="info">
   <h3>Information</h3>
   <p>Im Moment wird am Server gearbeitet.<br />
-  Bitte probiere es doch sp‰ter noch einmal.<br />
+  Bitte probiere es doch sp√§ter noch einmal.<br />
   Du kannst auch so lange dem <a href="http://forum.hackthenet.org/">Forum</a> einen Besuch abstatten.</p>
   </div>
   </div>
@@ -35,49 +35,40 @@ if ( file_exists('data/work.txt')== true || file_exists('data/mysql-backup.txt')
   exit();
 }
 
-include_once('..\config.php');
+require_once __DIR__ . '/../config.php';
 $STYLESHEET = $standard_stylesheet;
 
-if ( $db_use_this_values )
-{
-  $dbcon = @mysql_connect($db_host, $db_username, $db_password);
-}
-else
-{
-  $dbcon = @mysql_connect();
-}
+db_connection();
 
-if(!$dbcon) die('Datenbankzugriff gescheitert! Bitte nochmal probieren.');
+$sid = (string)($sid ?? '');
+$server = (int)($sid[0] ?? 1);
+$DATADIR = dirname(__DIR__) . '/data/_server'.$server;
+$no_ranking_users = $no_ranking_users['server' . $server] ?? '';
+$no_ranking_cluster = $no_ranking_cluster['server' . $server] ?? '';
 
-$server = (int)$sid{0};
-db_select(dbname($server));
-$DATADIR = 'data/_server'.$server;
-$no_ranking_users = $no_ranking_users['server' . $server];
-$no_ranking_cluster = $no_ranking_cluster['server' . $server];
-
-$usr = db_query('SELECT * FROM users WHERE sid=\''.mysql_escape_string($sid).'\' LIMIT 1');
-if( mysql_num_rows($usr) != 1 )
+$usr = db_query('SELECT * FROM users WHERE sid=\''.db_escape($sid).'\' LIMIT 1');
+if( db_num_rows($usr) != 1 )
 {
   badsession('Session-ID unbekannt!');
 }
-$usr = mysql_fetch_assoc($usr);
+$usr = db_fetch_assoc($usr);
 
 
-if ( file_exists('data/mysql-backup-prepare.txt')== true ) 
+if ( file_exists(__DIR__ . '/../data/mysql-backup-prepare.txt')== true ) 
 {
   $notif='<div class="work">
   <h3>Server-Arbeiten</h3>
-  <p>Das Spiel wird f¸r ca. eine Minute nicht zug‰nglich sein.</p></div>';
+  <p>Das Spiel wird f√ºr ca. eine Minute nicht zug√§nglich sein.</p></div>';
 }
-if ( file_exists('data/longwork-prepare.txt')== true ) 
+if ( file_exists(__DIR__ . '/../data/longwork-prepare.txt')== true ) 
 {
   $notif='<div class="work">
   <h3>Server-Arbeiten</h3>
-  <p>Das Spiel wird in ca. 2 Minuten f¸r l‰ngere Zeit nicht zug‰nglich sein.</p></div>';
+  <p>Das Spiel wird in ca. 2 Minuten f√ºr l√§ngere Zeit nicht zug√§nglich sein.</p></div>';
 }
 if(isset($_GET['ok'])) 
 {
-  $ok=nl2br(strip_tags($_GET['ok'],'<br /><br>'));
+  $ok=nl2br(strip_tags(($_GET['ok'] ?? ''),'<br /><br>'));
   $notif.='<div class="ok">
   <h3>Aktion ausgef&uuml;hrt</h3>
   <p>'.$ok.'</p></div>
@@ -85,14 +76,14 @@ if(isset($_GET['ok']))
 }
 if(isset($_GET['error'])) 
 {
-  $errmsg=nl2br(strip_tags($_GET['error'],'<br /><br>'));
+  $errmsg=nl2br(strip_tags(($_GET['error'] ?? ''),'<br /><br>'));
   $notif.='<div class="error">
   <h3>Fehler</h3>
   <p>'.$errmsg.'</p></div>
   ';
 }
 
-$host=$_SERVER['HTTP_HOST'];
+$host=($_SERVER['HTTP_HOST'] ?? '');
 $localhost= (($host == 'localhost' || $host == 'htn.lh' || $host == '127.0.0.1') ? true : false);
 if($host == 'htnsrv.org') $localhost = false;
 
@@ -112,23 +103,10 @@ function dbname($srvid = -1)
 
 function db_select($name)
 {
-  $r = mysql_select_db($name);
-  if(mysql_error() != '' || $r == false)
+  $r = db_select_db($name);
+  if(db_error() != '' || $r == false)
   {
-    die('Fehler beim Auswaehlen der DB:<br />'.mysql_error());
-  }
-  return $r;
-}
-
-function db_query($q)
-{
-  global $_query_cnt;
-  
-  $r = mysql_query($q);
-  $_query_cnt++;
-  if(mysql_error() != '')
-  {
-    die('<tt>'.$q.'</tt><br />caused an error:<br />'.mysql_error());
+    die('Fehler beim Auswaehlen der DB:<br />'.db_error());
   }
   return $r;
 }
@@ -150,23 +128,23 @@ $cpu_levels=array(0=>120, 1=>266, 2=>300, 3=>450, 4=>600, 5=>800,
 $ram_levels=array(0=>16, 1=>32, 2=>64, 3=>128, 4=>256, 5=>512,
 6=>1024, 7=>2048, 8=>3072, 9=>4096);
 
-define('DPH_ADS',22,false);
-define('DPH_DIALER',24,false);
-define('DPH_AUCTIONS',26,false);
-define('DPH_BANKHACK',32,false);
+define('DPH_ADS',22);
+define('DPH_DIALER',24);
+define('DPH_AUCTIONS',26);
+define('DPH_BANKHACK',32);
 
 function gFormatText(&$s) 
 {
   global $sid;
   # GEILE FUNKTION!!! VOLL DYNAMISCH COOL!!
   
-  $dat[0][pattern]='/\\[usr\\=(.*?)\\](.*?)\\[\\/usr\\]/is';
-  $dat[0][replace]='<a href="user.php?a=info&amp;sid='.$sid.'&amp;user=\\1">\\2</a>';
-  $dat[1][pattern]='/\\[cluster\\=(.*?)\\](.*?)\\[\\/cluster\\]/is';
-  $dat[1][replace]='<a href="cluster.php?a=info&amp;sid='.$sid.'&amp;cluster=\\1">\\2</a>';
+  $dat[0]['pattern']='/\\[usr\\=(.*?)\\](.*?)\\[\\/usr\\]/is';
+  $dat[0]['replace']='<a href="user.php?a=info&amp;sid='.$sid.'&amp;user=\\1">\\2</a>';
+  $dat[1]['pattern']='/\\[cluster\\=(.*?)\\](.*?)\\[\\/cluster\\]/is';
+  $dat[1]['replace']='<a href="cluster.php?a=info&amp;sid='.$sid.'&amp;cluster=\\1">\\2</a>';
   
   foreach($dat as $item):
-  $s=preg_replace($item[pattern],$item[replace],$s);
+  $s=preg_replace($item['pattern'],$item['replace'],$s);
   endforeach;
   
   $s=str_replace('%sid%',$sid,$s);
@@ -246,9 +224,9 @@ if(!function_exists('html_entity_decode'))
 }
 
 /**
-* Generiert einen zuf‰llig zusammengesetzen String
-* @return string Zuf‰lliiger String
-* @param $chars L‰nge des Strings
+* Generiert einen zuf√§llig zusammengesetzen String
+* @return string Zuf√§lliiger String
+* @param $chars L√§nge des Strings
 **/
 function random_string($chars = 6)
 {
@@ -263,7 +241,6 @@ function random_string($chars = 6)
 function randomchar() 
 {
   $s=random_string(16);
-  mt_srand((double)microtime()*1000000);
   return substr($s,mt_rand(0,strlen($s)),1);
 }
 
@@ -278,15 +255,15 @@ function NiceTime($ts=0)
   //------------------------- NiceTime -------------------------------
   if($ts==0) $ts=time();
   $r=nicetime_getstr($ts,'%A, %d. %B, um ');
-  return strftime($r.'%H:%M Uhr',$ts);
+  return htn_strftime($r.'%H:%M Uhr',$ts);
 }
 
 function NiceTime_GetStr($ts,$default) 
 {
-  $heute=strftime('%x');
-  $gestern=strftime('%x',time()-86400); $vorgestern=strftime('%x',time()-2*86400);
-  $morgen=strftime('%x',time()+86400); $uebermorgen=strftime('%x',time()+2*86400);
-  switch(strftime('%x', $ts)) 
+  $heute=htn_strftime('%x');
+  $gestern=htn_strftime('%x',time()-86400); $vorgestern=htn_strftime('%x',time()-2*86400);
+  $morgen=htn_strftime('%x',time()+86400); $uebermorgen=htn_strftime('%x',time()+2*86400);
+  switch(htn_strftime('%x', $ts)) 
   {
     case $heute: $r=''; break;
     case $gestern: $r='gestern '; break;
@@ -304,7 +281,7 @@ function NiceTime2($ts=0,$seconds=false,$zw=' ',$end='')
   if($ts==0) $ts=time();
   $r=NiceTime_GetStr($ts,'%d.%m.');
   if($seconds==false) $x=$r.$zw.'%H:%M'.$end; else $x=$r.$zw.'%H:%M:%S'.$end;
-  return strftime($x,$ts);
+  return htn_strftime($x,$ts);
 }
 
 function NiceTime3($ts=0,$zw=' um ') 
@@ -312,13 +289,13 @@ function NiceTime3($ts=0,$zw=' um ')
   //------------------------- NiceTime3 -------------------------------
   if($ts==0) $ts=time();
   $r=NiceTime_GetStr($ts,'%a, %d. %b.');
-  return strftime($r.$zw.'%X Uhr',$ts);
+  return htn_strftime($r.$zw.'%X Uhr',$ts);
 }
 
 function NiceTime4($ts=0,$zw=' um ') 
 {
   if($ts==0) $ts=time();
-  return strftime('%d.%m.'.$zw.'%H:%M',$ts);
+  return htn_strftime('%d.%m.'.$zw.'%H:%M',$ts);
 }
 
 function calc_time($start,$end=0,$precision=4) 
@@ -359,37 +336,37 @@ function joinex($a,$trenn,$unique=true,$rtrim=false)
 
 function GetCluster($val,$by='id') 
 {
-  $r=db_query('SELECT * FROM clusters WHERE '.mysql_escape_string($by).' LIKE \''.mysql_escape_string($val).'\' LIMIT 1');
-  return ((int)@mysql_num_rows($r)>0 ? mysql_fetch_assoc($r) : false);
+  $r=db_query('SELECT * FROM clusters WHERE '.db_escape($by).' LIKE \''.db_escape($val).'\' LIMIT 1');
+  return ((int)@db_num_rows($r)>0 ? db_fetch_assoc($r) : false);
 }
 
 function GetUser($val,$by='id') 
 {
   $val = str_replace('_','\_',$val);
   $val = str_replace('%','\%',$val);
-  $r=db_query('SELECT * FROM users WHERE '.mysql_escape_string($by).' LIKE \''.mysql_escape_string($val).'\' LIMIT 1');
-  return ((int)@mysql_num_rows($r)>0 ? mysql_fetch_assoc($r) : false);
+  $r=db_query('SELECT * FROM users WHERE '.db_escape($by).' LIKE \''.db_escape($val).'\' LIMIT 1');
+  return ((int)@db_num_rows($r)>0 ? db_fetch_assoc($r) : false);
 }
 
 function GetPC($id,$by='id')
 {
-  $r=db_query('SELECT * FROM pcs WHERE '.mysql_escape_string($by).' LIKE \''.mysql_escape_string($id).'\' LIMIT 1');
-  return ((int)@mysql_num_rows($r)>0 ? mysql_fetch_assoc($r) : false);
+  $r=db_query('SELECT * FROM pcs WHERE '.db_escape($by).' LIKE \''.db_escape($id).'\' LIMIT 1');
+  return ((int)@db_num_rows($r)>0 ? db_fetch_assoc($r) : false);
 }
 
 function GetCountry($type,$val) 
 {
   //---------- Get Country -----------------
-  include('data/static/country_data.inc.php');
+  include(__DIR__ . '/../data/static/country_data.inc.php');
   reset($countrys);
   if($type != 'id')
   {
-    while(list($bez,$item)=each($countrys)):
+    foreach ($countrys as $bez => $item):
     if($item[$type]==$val) 
     {
       return $item; break; 
     }
-    endwhile;
+    endforeach;
   }
   else
   {
@@ -458,7 +435,7 @@ function getPCPoints($pc,$mode='byid')
   global $STYLESHEET,  $DATADIR;
   global $cpu_levels, $ram_levels;
   if($mode=='byid')
-  $pcdat=@mysql_fetch_assoc(db_query('SELECT * FROM pcs WHERE id=\''.mysql_escape_string($pc).'\''));
+  $pcdat=@db_fetch_assoc(db_query('SELECT * FROM pcs WHERE id=\''.db_escape($pc).'\''));
   else
   $pcdat=$pc;
   $pcpoints=0;
@@ -482,30 +459,30 @@ function getPCPoints($pc,$mode='byid')
 function GetIP() 
 {
   //------------------------- Get IP -------------------------------
-  if($_SERVER['HTTP_X_FORWARDED_FOR']) 
+  if(($_SERVER['HTTP_X_FORWARDED_FOR'] ?? '')) 
   {
-    if($_SERVER['HTTP_CLIENT_IP']) 
+    if(($_SERVER['HTTP_CLIENT_IP'] ?? '')) 
     {
-      $proxy=$_SERVER['HTTP_CLIENT_IP']; 
+      $proxy=($_SERVER['HTTP_CLIENT_IP'] ?? ''); 
     }
     else 
     {
-      $proxy=$_SERVER['REMOTE_ADDR']; 
+      $proxy=($_SERVER['REMOTE_ADDR'] ?? ''); 
     }
-    $ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
+    $ip = ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? '');
   }
   else 
   {
-    if($_SERVER['HTTP_CLIENT_IP']) 
+    if(($_SERVER['HTTP_CLIENT_IP'] ?? '')) 
     {
-      $ip=$_SERVER['HTTP_CLIENT_IP']; 
+      $ip=($_SERVER['HTTP_CLIENT_IP'] ?? ''); 
     }
     else 
     {
-      $ip=$_SERVER['REMOTE_ADDR']; 
+      $ip=($_SERVER['REMOTE_ADDR'] ?? ''); 
     }
   }
-  if($ip != $_SERVER['REMOTE_ADDR']) $ip = $_SERVER['REMOTE_ADDR'] . ' (' . $ip . ')';
+  if($ip != ($_SERVER['REMOTE_ADDR'] ?? '')) $ip = ($_SERVER['REMOTE_ADDR'] ?? '') . ' (' . $ip . ')';
   $r['ip']=$ip; $r['proxy']=$proxy;
   return $r;
 }
@@ -526,8 +503,8 @@ function addpc($country,$usrid,$byid=true)
     $subnet=$country;
   }
   
-  $r=db_query('SELECT id FROM pcs WHERE ip LIKE \''.mysql_escape_string($subnet).'.%\'');
-  $cnt=mysql_num_rows($r);
+  $r=db_query('SELECT id FROM pcs WHERE ip LIKE \''.db_escape($subnet).'.%\'');
+  $cnt=db_num_rows($r);
   $xip=$cnt+1;
   
   if($xip<=254) 
@@ -537,9 +514,9 @@ function addpc($country,$usrid,$byid=true)
     $ts=time();
     
     db_query('INSERT INTO pcs(id, name,     ip,    owner,  cpu, ram, lan, mm, bb, ads, dialer, auctions, bankhack, fw, mk, av, ids, ips, rh, sdk, trojan, credits, lmupd, country, points, la, di, dt, lrh) VALUES('
-    .'0, \'NoName\', \''.mysql_escape_string($ip).'\', \''.$usrid.'\', 0, 0,   1,   1,  1,  1,   0,      0,        0,        0,  0,  0,  0,   0,   0,  0,   0,      13130,    \''.$ts.'\', \''.mysql_escape_string($c['id']).'\',0,      \'\',  \'\', \'\', \'\')');
+    .'0, \'NoName\', \''.db_escape($ip).'\', \''.$usrid.'\', 0, 0,   1,   1,  1,  1,   0,      0,        0,        0,  0,  0,  0,   0,   0,  0,   0,      13130,    \''.$ts.'\', \''.db_escape($c['id']).'\',0,      \'\',  \'\', \'\', \'\')');
     
-    return mysql_insert_id();
+    return db_insert_id();
     
   }
   else 
@@ -574,10 +551,10 @@ function delete_account($usrid)
   $usr=@getuser($usrid);
   if($usr!==false) 
   {
-    $c=$usr[cluster];
+    $c=$usr['cluster'];
     if($c!='') 
     {
-      $c=@mysql_num_rows(@db_query('SELECT * FROM users WHERE cluster='.mysql_escape_string($c)));
+      $c=@db_num_rows(@db_query('SELECT * FROM users WHERE cluster='.db_escape($c)));
       if($c < 2) 
       {
         deletecluster($c,true);
@@ -585,18 +562,18 @@ function delete_account($usrid)
       else 
       {
         $r=db_query('SELECT id FROM users WHERE cluster='.$usr['cluster'].' AND clusterstat=1000;');
-        $admins=@mysql_num_rows($r);
-        if($usr[clusterstat]==1000 && $admins<2) 
+        $admins=@db_num_rows($r);
+        if($usr['clusterstat']==1000 && $admins<2) 
         {
-          $r=db_query('SELECT * FROM users WHERE cluster='.mysql_escape_string($usr['cluster']).';');
-          db_query('UPDATE users SET clusterstat=1000 WHERE id='.mysql_result($r,0,'id').';');
+          $r=db_query('SELECT * FROM users WHERE cluster='.db_escape($usr['cluster']).';');
+          db_query('UPDATE users SET clusterstat=1000 WHERE id='.db_result($r,0,'id').';');
         }
       }
     }
     db_query('DELETE FROM mails WHERE user=\''.$usrid.'\';');
     db_query('DELETE FROM sysmsgs WHERE user=\''.$usrid.'\';');
     db_query('DELETE FROM users WHERE id=\''.$usrid.'\';');
-    db_query('DELETE FROM abooks WHERE user=\''.$usrid.'\';');
+    db_query('DELETE FROM abooks_entrys WHERE user=\''.$usrid.'\';');
     return $usr;
   }
   else return false;
@@ -607,10 +584,10 @@ function deletecluster($cid,$silent=false)
   // ------- DELETE CLUSTER ---------
   global $sid;
   
-  db_query('DELETE FROM clusters WHERE id=\''.mysql_escape_string($cid).'\' LIMIT 1');
-  db_query('DELETE FROM cboards WHERE cluster=\''.mysql_escape_string($cid).'\'');
-  db_query('DELETE FROM cl_reqs WHERE cluster=\''.mysql_escape_string($cid).'\'');
-  db_query('UPDATE users SET clusterstat=0, cm=\'\', cluster=0 WHERE cluster=\''.mysql_escape_string($cid).'\'');
+  db_query('DELETE FROM clusters WHERE id=\''.db_escape($cid).'\' LIMIT 1');
+  db_query('DELETE FROM cboards WHERE cluster=\''.db_escape($cid).'\'');
+  db_query('DELETE FROM cl_reqs WHERE cluster=\''.db_escape($cid).'\'');
+  db_query('UPDATE users SET clusterstat=0, cm=\'\', cluster=0 WHERE cluster=\''.db_escape($cid).'\'');
   
   if($silent===false) simple_message('Der Cluster '.$cid.' wurde gel&ouml;scht.<br /><a href="cluster.php?mode=start&sid='.$sid.'">Weiter</a>');
 }
@@ -637,24 +614,24 @@ function rem_e_callback($s)
 function check_email($email) 
 {
   // ------------------ CHECK EMAIL ---------------
-  return (eregi('^[0-9a-zA-Z]([-_.]?[0-9a-zA-Z])*@[0-9a-zA-Z]([-.]?[0-9a-zA-Z])*\\.[a-zA-Z]{2,4}$',$email)===false ? false : true);
+  return filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
 }
 
 function GetTableInfo($table,$db='') 
 {
   global $server;
   if($db=='') $db=dbname($server);
-  $sql='SHOW TABLE STATUS FROM '.mysql_escape_string($db).' LIKE \''.mysql_escape_string($table).'\';';
+  $sql='SHOW TABLE STATUS FROM '.db_escape($db).' LIKE \''.db_escape($table).'\';';
   #echo $sql;
-  $r=mysql_db_query($db,$sql);
-  #echo mysql_error();
-  return mysql_fetch_assoc($r);
+  $r=db_db_query($db,$sql);
+  #echo db_error();
+  return db_fetch_assoc($r);
 }
 
 function GetOnlineUserCnt($server) 
 {
-  $r = mysql_db_query(dbname($server),'SELECT COUNT(id) FROM users WHERE sid_lastcall > ' . (time() - SID_ONLINE_TIMEOUT));
-  $tmp = mysql_fetch_row($r);
+  $r = db_db_query(dbname($server),'SELECT COUNT(id) FROM users WHERE sid_lastcall > ' . (time() - SID_ONLINE_TIMEOUT));
+  $tmp = db_fetch_row($r);
   return $tmp[0];
 }
 
@@ -669,20 +646,20 @@ function processupgrades(&$pc,$savepc=true)
   global $bucks;
   $pcid=$pc['id']; # h4ck
   
-  # Upgrade-Vorg‰nge verarbeiten
+  # Upgrade-Vorg√§nge verarbeiten
   $r = db_query('SELECT * FROM `upgrades` WHERE `pc`=\''.$pcid.'\' AND `end`<=\''.time().'\' ORDER BY `start` ASC');
-  $cnt = @mysql_num_rows($r);
+  $cnt = @db_num_rows($r);
   if($cnt > 0)
   {
     $maxxupgrades = 5;
     if($cnt > $maxxupgrades)
     {
-      mysql_query('DELETE FROM `upgrades` WHERE `pc`=\''.$pcid.'\' ORDER BY `end` DESC LIMIT '.($cnt-$maxxupgrades).';');
+      db_try_query('DELETE FROM `upgrades` WHERE `pc`=\''.$pcid.'\' ORDER BY `end` DESC LIMIT '.($cnt-$maxxupgrades).';');
     }
     $sql='UPDATE `pcs` SET ';
     $sql2='DELETE FROM `upgrades` WHERE id IN(';
     $i=0;
-    while($data = mysql_fetch_assoc($r))
+    while($data = db_fetch_assoc($r))
     {
       #print_r($data);
       $item=$data['item'];
@@ -700,7 +677,7 @@ function processupgrades(&$pc,$savepc=true)
       }
       if($newlv != '')
       {
-        $sql.=' `'.mysql_escape_string($item).'`=\''.mysql_escape_string($newlv).'\'';
+        $sql.=' `'.db_escape($item).'`=\''.db_escape($newlv).'\'';
         $sql2.=$data['id'];
         if($i<$cnt-1)
         {
@@ -715,7 +692,7 @@ function processupgrades(&$pc,$savepc=true)
     $sql2.=');';
     if(strlen($sql) > strlen('UPDATE `pcs` SET '))
     {
-      $sql=$sql.' WHERE `id`=\''.mysql_escape_string($pc['id']).'\' LIMIT 1;';
+      $sql=$sql.' WHERE `id`=\''.db_escape($pc['id']).'\' LIMIT 1;';
       if($savepc && strlen($sql) > strlen('UPDATE `pcs` SET  WHERE `id`=\'1\' LIMIT 1;')) db_query($sql);
     }
     if(strlen($sql2) > strlen('DELETE FROM `upgrades` WHERE id IN();')) db_query($sql2);
@@ -733,11 +710,11 @@ function processupgrades(&$pc,$savepc=true)
       if($c!==false && $c['id']!=19) 
       {
         $credits=$c['money']+($pc['credits']-$max);
-        db_query('UPDATE clusters SET money='.mysql_escape_string($credits).' WHERE id=\''.mysql_escape_string($usr['cluster']).'\'');
+        db_query('UPDATE clusters SET money='.db_escape($credits).' WHERE id=\''.db_escape($usr['cluster']).'\'');
       }
       $pc['credits']=$max;
     }
-    db_query('UPDATE pcs SET credits=\''.mysql_escape_string($pc['credits']).'\', lmupd=\''.time().'\' WHERE id=\''.$pcid.'\'');
+    db_query('UPDATE pcs SET credits=\''.db_escape($pc['credits']).'\', lmupd=\''.time().'\' WHERE id=\''.$pcid.'\'');
   }
   $bucks=number_format($pc['credits'],0,',','.');
 }
@@ -803,8 +780,8 @@ function get_gdph($_pc='')
   //---------- Get Total Money per Hour -----------------
   global $STYLESHEET,  $DATADIR, $pc;
   if($_pc=='') $_pc=$pc;
-  return calc_mph($_pc[ads],DPH_ADS)+calc_mph($_pc[dialer],DPH_DIALER)+
-  calc_mph($_pc[auctions],DPH_AUCTIONS)+calc_mph($_pc[bankhack],DPH_BANKHACK);
+  return calc_mph($_pc['ads'],DPH_ADS)+calc_mph($_pc['dialer'],DPH_DIALER)+
+  calc_mph($_pc['auctions'],DPH_AUCTIONS)+calc_mph($_pc['bankhack'],DPH_BANKHACK);
 }
 
 function getmaxbb($_pc='') 
@@ -812,7 +789,7 @@ function getmaxbb($_pc='')
   //---------- Get Max BucksBunker -----------------
   global $STYLESHEET,  $DATADIR, $pc;
   if($_pc=='') $_pc=$pc;
-  $max=floor((float)$_pc[bb]*13130);
+  $max=floor((float)$_pc['bb']*13130);
   return $max;
 }
 
@@ -883,7 +860,7 @@ function isavailh($id,$pc)
 
 /** string safeentities(text)
 * ----------------------------
-* Wandelt Sonderzeichen in Entit‰ten um vermeidet jedoch mehrfache Entsch‰rfungen wie wie &amp;amp;auml;
+* Wandelt Sonderzeichen in Entit√§ten um vermeidet jedoch mehrfache Entsch√§rfungen wie wie &amp;amp;auml;
 * aus Marcels lib_string_tools
 * Parameter:
 * string $text : Umzuwandelnder Text

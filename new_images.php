@@ -4,15 +4,15 @@ ignore_user_abort(0);
 set_time_limit(1200);
 
 define('IN_HTN',1);
-include 'gres.php';
+require_once __DIR__ . '/gres.php';
 
 $secret_code = 'sdap432i';
 
-if($_GET['code'] != $secret_code) exit;
+if(($_GET['code'] ?? '') != $secret_code) exit;
 
-$server = (int)$_GET['server'];
+$server = (int)($_GET['server'] ?? '');
 if($server == 0) $server = 1;
-db_select(dbname($server));
+$dbc->db_select($dbc->dbname($server));
 db_query('TRUNCATE TABLE verifyimgs');
 
 $fonts[0]=imageloadfont('data/atommicclock.gdf');

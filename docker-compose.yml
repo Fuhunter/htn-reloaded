@@ -1,0 +1,38 @@
+# Local development and test environment: PHP 8.5 + Apache and MariaDB.
+#   docker compose up -d --build
+#   open http://localhost:8080/install.php
+services:
+  db:
+    image: ${DB_IMAGE:-mariadb:11}
+    environment:
+      MARIADB_ROOT_PASSWORD: ${HTN_DB_PASSWORD:-htn}
+      MARIADB_DATABASE: htn2
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    volumes:
+      - db-data:/var/lib/mysql
+
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        BASE_IMAGE: ${PHP_IMAGE:-php:8.5-apache}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      HTN_DB_HOST: db
+      HTN_DB_USER: root
+      HTN_DB_PASSWORD: ${HTN_DB_PASSWORD:-htn}
+      HTN_DB_NAME: htn2
+    ports:
+      - "${HTN_PORT:-8080}:80"
+    volumes:
+      - ./:/var/www/html
+
+volumes:
+  db-data:

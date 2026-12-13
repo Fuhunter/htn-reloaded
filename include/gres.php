@@ -14,14 +14,14 @@ class gres
         global $sid;
         # GEILE FUNKTION!!! VOLL DYNAMISCH COOL!!
 
-        $dat[0][pattern] = '/\\[usr\\=(.*?)\\](.*?)\\[\\/usr\\]/is';
-        $dat[0][replace] = '<a href="user.php?a=info&amp;sid=' . $sid . '&amp;user=\\1">\\2</a>';
-        $dat[1][pattern] = '/\\[cluster\\=(.*?)\\](.*?)\\[\\/cluster\\]/is';
-        $dat[1][replace] = '<a href="cluster.php?a=info&amp;sid=' . $sid .
+        $dat[0]['pattern'] = '/\\[usr\\=(.*?)\\](.*?)\\[\\/usr\\]/is';
+        $dat[0]['replace'] = '<a href="user.php?a=info&amp;sid=' . $sid . '&amp;user=\\1">\\2</a>';
+        $dat[1]['pattern'] = '/\\[cluster\\=(.*?)\\](.*?)\\[\\/cluster\\]/is';
+        $dat[1]['replace'] = '<a href="cluster.php?a=info&amp;sid=' . $sid .
             '&amp;cluster=\\1">\\2</a>';
 
         foreach ($dat as $item):
-            $s = preg_replace($item[pattern], $item[replace], $s);
+            $s = preg_replace($item['pattern'], $item['replace'], $s);
         endforeach;
 
         $s = str_replace('%sid%', $sid, $s);
@@ -31,9 +31,11 @@ class gres
 
     public function is_noranKINGuser($ix)
     {
-        global $no_ranking_users;
-        #echo $no_ranking_users;
-        return (in_array($ix, explode(',', $no_ranking_users)));
+        global $no_ranking_users, $server;
+        $list = $no_ranking_users;
+        if (is_array($list))
+            $list = $list['server' . (int) $server] ?? implode(',', $list);
+        return in_array((string) $ix, explode(',', (string) $list), true);
     }
 
     public function rem_esc_chars($s)
@@ -54,14 +56,13 @@ class gres
     function randomchar()
     {
         $s = $this->random_string(16);
-        mt_srand((double)microtime() * 1000000);
         return substr($s, mt_rand(0, strlen($s)), 1);
     }
 
     function no_($code = -1)
     {
         //------------------------- NO!!! -------------------------------
-        simple_message('Ung&uuml;ltige Anforderung!<br /><span style="font-size:10pt;">(Code: ' .
+        $this->simple_message('Ung&uuml;ltige Anforderung!<br /><span style="font-size:10pt;">(Code: ' .
             $code . ')</font>');
     }
 
@@ -71,17 +72,17 @@ class gres
         if ($ts == 0)
             $ts = time();
         $r = $this->nicetime_getstr($ts, '%A, %d. %B, um ');
-        return strftime($r . '%H:%M Uhr', $ts);
+        return htn_strftime($r . '%H:%M Uhr', $ts);
     }
 
     function NiceTime_GetStr($ts, $default)
     {
-        $heute = strftime('%x');
-        $gestern = strftime('%x', time() - 86400);
-        $vorgestern = strftime('%x', time() - 2 * 86400);
-        $morgen = strftime('%x', time() + 86400);
-        $uebermorgen = strftime('%x', time() + 2 * 86400);
-        switch (strftime('%x', $ts))
+        $heute = htn_strftime('%x');
+        $gestern = htn_strftime('%x', time() - 86400);
+        $vorgestern = htn_strftime('%x', time() - 2 * 86400);
+        $morgen = htn_strftime('%x', time() + 86400);
+        $uebermorgen = htn_strftime('%x', time() + 2 * 86400);
+        switch (htn_strftime('%x', $ts))
         {
             case $heute:
                 $r = '';
@@ -114,7 +115,7 @@ class gres
             $x = $r . $zw . '%H:%M' . $end;
         else
             $x = $r . $zw . '%H:%M:%S' . $end;
-        return strftime($x, $ts);
+        return htn_strftime($x, $ts);
     }
 
     function NiceTime3($ts = 0, $zw = ' um ')
@@ -123,14 +124,14 @@ class gres
         if ($ts == 0)
             $ts = time();
         $r = $this->NiceTime_GetStr($ts, '%a, %d. %b.');
-        return strftime($r . $zw . '%X Uhr', $ts);
+        return htn_strftime($r . $zw . '%X Uhr', $ts);
     }
 
     function NiceTime4($ts = 0, $zw = ' um ')
     {
         if ($ts == 0)
             $ts = time();
-        return strftime('%d.%m.' . $zw . '%H:%M', $ts);
+        return htn_strftime('%d.%m.' . $zw . '%H:%M', $ts);
     }
 
     function calc_time($start, $end = 0, $precision = 4)
@@ -235,9 +236,9 @@ class gres
             $subnet = $country;
         }
 
-        $r = $dbc->db_query('SELECT id FROM pcs WHERE ip LIKE \'' . mysql_escape_string($subnet) .
+        $r = $dbc->db_query('SELECT id FROM pcs WHERE ip LIKE \'' . db_escape($subnet) .
             '.%\'');
-        $cnt = mysql_num_rows($r);
+        $cnt = db_num_rows($r);
         $xip = $cnt + 1;
 
         if ($xip <= 254)
@@ -247,10 +248,10 @@ class gres
             $ts = time();
 
             $dbc->db_query('INSERT INTO pcs(id, name,     ip,    owner,  cpu, ram, lan, mm, bb, ads, dialer, auctions, bankhack, fw, mk, av, ids, ips, rh, sdk, trojan, credits, lmupd, country, points, la, di, dt, lrh) VALUES(' .
-                '0, \'NoName\', \'' . mysql_escape_string($ip) . '\', \'' . $usrid . '\', 0, 0,   1,   1,  1,  1,   0,      0,        0,        0,  0,  0,  0,   0,   0,  0,   0,      13130,    \'' .
-                $ts . '\', \'' . mysql_escape_string($c['id']) . '\',0,      \'\',  \'\', \'\', \'\')');
+                '0, \'NoName\', \'' . db_escape($ip) . '\', \'' . $usrid . '\', 0, 0,   1,   1,  1,  1,   0,      0,        0,        0,  0,  0,  0,   0,   0,  0,   0,      13130,    \'' .
+                $ts . '\', \'' . db_escape($c['id']) . '\',0,      \'\',  \'\', \'\', \'\')');
 
-            return mysql_insert_id();
+            return db_insert_id();
 
         } else
         {
@@ -274,27 +275,27 @@ class gres
     function delete_account($usrid)
     {
         // ------------------ DELETE ACCOUNT ---------------
-        $usr = @getuser($usrid);
+        $usr = @(new get())->get_User($usrid);
         if ($usr !== false)
         {
-            $c = $usr[cluster];
+            $c = $usr['cluster'];
             if ($c != '')
             {
-                $c = @mysql_num_rows(@db_query('SELECT * FROM users WHERE cluster=' .
-                    mysql_escape_string($c)));
+                $c = @db_num_rows(@db_query('SELECT * FROM users WHERE cluster=' .
+                    db_escape($c)));
                 if ($c < 2)
                 {
-                    deletecluster($c, true);
+                    $this->deletecluster($c, true);
                 } else
                 {
                     $r = db_query('SELECT id FROM users WHERE cluster=' . $usr['cluster'] .
                         ' AND clusterstat=1000;');
-                    $admins = @mysql_num_rows($r);
-                    if ($usr[clusterstat] == 1000 && $admins < 2)
+                    $admins = @db_num_rows($r);
+                    if ($usr['clusterstat'] == 1000 && $admins < 2)
                     {
-                        $r = db_query('SELECT * FROM users WHERE cluster=' . mysql_escape_string($usr['cluster']) .
+                        $r = db_query('SELECT * FROM users WHERE cluster=' . db_escape($usr['cluster']) .
                             ';');
-                        db_query('UPDATE users SET clusterstat=1000 WHERE id=' . mysql_result($r, 0,
+                        db_query('UPDATE users SET clusterstat=1000 WHERE id=' . db_result($r, 0,
                             'id') . ';');
                     }
                 }
@@ -302,7 +303,7 @@ class gres
             db_query('DELETE FROM mails WHERE user=\'' . $usrid . '\';');
             db_query('DELETE FROM sysmsgs WHERE user=\'' . $usrid . '\';');
             db_query('DELETE FROM users WHERE id=\'' . $usrid . '\';');
-            db_query('DELETE FROM abooks WHERE user=\'' . $usrid . '\';');
+            db_query('DELETE FROM abooks_entrys WHERE user=\'' . $usrid . '\';');
             return $usr;
         } else
             return false;
@@ -313,14 +314,14 @@ class gres
         // ------- DELETE CLUSTER ---------
         global $sid;
 
-        db_query('DELETE FROM clusters WHERE id=\'' . mysql_escape_string($cid) . '\' LIMIT 1');
-        db_query('DELETE FROM cboards WHERE cluster=\'' . mysql_escape_string($cid) . '\'');
-        db_query('DELETE FROM cl_reqs WHERE cluster=\'' . mysql_escape_string($cid) . '\'');
+        db_query('DELETE FROM clusters WHERE id=\'' . db_escape($cid) . '\' LIMIT 1');
+        db_query('DELETE FROM cboards WHERE cluster=\'' . db_escape($cid) . '\'');
+        db_query('DELETE FROM cl_reqs WHERE cluster=\'' . db_escape($cid) . '\'');
         db_query('UPDATE users SET clusterstat=0, cm=\'\', cluster=0 WHERE cluster=\'' .
-            mysql_escape_string($cid) . '\'');
+            db_escape($cid) . '\'');
 
         if ($silent === false)
-            simple_message('Der Cluster ' . $cid .
+            $this->simple_message('Der Cluster ' . $cid .
                 ' wurde gel&ouml;scht.<br /><a href="cluster.php?mode=start&sid=' . $sid .
                 '">Weiter</a>');
     } 
@@ -354,25 +355,25 @@ class gres
         $dbc = new dbc();
         $get = new get();
 		//----------------- PROCRESS UPGRADES -------------------
-        global $bucks;
+        global $bucks, $usr;
         $pcid = $pc['id']; # h4ck
 
-        # Upgrade-Vorg‰nge verarbeiten
+        # Upgrade-Vorg√§nge verarbeiten
         $r = $dbc->db_query('SELECT * FROM `upgrades` WHERE `pc`=\'' . $pcid . '\' AND `end`<=\'' .
             time() . '\' ORDER BY `start` ASC');
-        $cnt = @mysql_num_rows($r);
+        $cnt = @db_num_rows($r);
         if ($cnt > 0)
         {
             $maxxupgrades = 5;
             if ($cnt > $maxxupgrades)
             {
-                mysql_query('DELETE FROM `upgrades` WHERE `pc`=\'' . $pcid . '\' ORDER BY `end` DESC LIMIT ' .
+                db_try_query('DELETE FROM `upgrades` WHERE `pc`=\'' . $pcid . '\' ORDER BY `end` DESC LIMIT ' .
                     ($cnt - $maxxupgrades) . ';');
             }
             $sql = 'UPDATE `pcs` SET ';
             $sql2 = 'DELETE FROM `upgrades` WHERE id IN(';
             $i = 0;
-            while ($data = mysql_fetch_assoc($r))
+            while ($data = db_fetch_assoc($r))
             {
                 #print_r($data);
                 $item = $data['item'];
@@ -390,7 +391,7 @@ class gres
                 }
                 if ($newlv != '')
                 {
-                    $sql .= ' `' . mysql_escape_string($item) . '`=\'' . mysql_escape_string($newlv) .
+                    $sql .= ' `' . db_escape($item) . '`=\'' . db_escape($newlv) .
                         '\'';
                     $sql2 .= $data['id'];
                     if ($i < $cnt - 1)
@@ -408,7 +409,7 @@ class gres
             $sql2 .= ');';
             if (strlen($sql) > strlen('UPDATE `pcs` SET '))
             {
-                $sql = $sql . ' WHERE `id`=\'' . mysql_escape_string($pc['id']) . '\' LIMIT 1;';
+                $sql = $sql . ' WHERE `id`=\'' . db_escape($pc['id']) . '\' LIMIT 1;';
                 if ($savepc && strlen($sql) > strlen('UPDATE `pcs` SET  WHERE `id`=\'1\' LIMIT 1;'))
                     $dbc->db_query($sql);
             }
@@ -428,12 +429,12 @@ class gres
                 if ($c !== false && $c['id'] != 19)
                 {
                     $credits = $c['money'] + ($pc['credits'] - $max);
-                    $dbc->db_query('UPDATE clusters SET money=' . mysql_escape_string($credits) .
-                        ' WHERE id=\'' . mysql_escape_string($usr['cluster']) . '\'');
+                    $dbc->db_query('UPDATE clusters SET money=' . db_escape($credits) .
+                        ' WHERE id=\'' . db_escape($usr['cluster']) . '\'');
                 }
                 $pc['credits'] = $max;
             }
-            $dbc->db_query('UPDATE pcs SET credits=\'' . mysql_escape_string($pc['credits']) . '\', lmupd=\'' .
+            $dbc->db_query('UPDATE pcs SET credits=\'' . db_escape($pc['credits']) . '\', lmupd=\'' .
                 time() . '\' WHERE id=\'' . $pcid . '\'');
         }
         $bucks = number_format($pc['credits'], 0, ',', '.');
@@ -651,7 +652,7 @@ class gres
 
     /** string safeentities(text)
      * ----------------------------
-     * Wandelt Sonderzeichen in Entit‰ten um vermeidet jedoch mehrfache Entsch‰rfungen wie wie &amp;amp;auml;
+     * Wandelt Sonderzeichen in Entit√§ten um vermeidet jedoch mehrfache Entsch√§rfungen wie wie &amp;amp;auml;
      * aus Marcels lib_string_tools
      * Parameter:
      * string $text : Umzuwandelnder Text

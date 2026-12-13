@@ -7,12 +7,17 @@ if (!defined('IN_HTN'))
 $error = "";
 $ok = "";
 
-if (isset($_POST['submit']) && $_POST['submit'] == "Abschicken")
+if (isset($_POST['submit']) && ($_POST['submit'] ?? '') == "Abschicken")
 { 
 
-  $Sqlup="UPDATE news SET titel='".$_POST['titel']."',news='".$_POST['news']."' 
-  WHERE id=1";	
-  db_query($Sqlup);
+  $titel = trim((string)($_POST['titel'] ?? ''));
+  $news = trim((string)($_POST['news'] ?? ''));
+  if ($titel == '' || $news == '') {
+    $error = 'Bitte Titel und News ausfüllen.';
+  } else {
+    db_prepared('INSERT INTO news (titel, news) VALUES (?, ?)', [mb_substr($titel, 0, 60), mb_substr($news, 0, 250)]);
+    $ok = 'News wurde gespeichert!';
+  }
  	
 }
 
@@ -27,11 +32,13 @@ $get = new get();
 $game = new game();
 
 $c = $get->get_news();
-echo $game->infobox(nl2br($c['titel']), 'info', nl2br($c['news']), 'id');
+if ($c !== false) {
+  echo $game->infobox(nl2br(htmlspecialchars($c['titel'])), 'info', nl2br(htmlspecialchars($c['news'])), 'id');
+}
 ?>
 <p><?=$error;?><?=$ok;?></p> 
 <h3>Aktuelle News</h3>
-<form action="index.php?m=news&amp;sid=<?=$sid;?>" method="post">
+<form action="index.php?m=news&amp;sid=<?=htmlspecialchars($sid);?>" method="post">
 <table>
 <tr><th>Titel:</th><td><INPUT name="titel" size="15" maxlength="60"></td></tr>
 <tr><th>News:</th><td><textarea name="news" rows="4" cols="30"></textarea></td></tr>

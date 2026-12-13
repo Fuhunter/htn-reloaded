@@ -21,9 +21,9 @@ class mail
         $dbc = new dbc();
         
         $result = $dbc->db_query('SELECT mail FROM mails WHERE user=\'' . $usrid . '\' AND box=\'in\' AND xread=\'no\'');
-        $anz = mysql_num_rows($result);
+        $anz = db_num_rows($result);
         $result = $dbc->db_query('SELECT msg FROM sysmsgs WHERE user=\'' . $usrid . '\' AND xread=\'no\'');
-        $anz += mysql_num_rows($result);
+        $anz += db_num_rows($result);
         if ($save)
             $dbc->db_query('UPDATE users SET newmail=\'' . $anz . '\' WHERE id=\'' . $usrid . '\';');
         return $anz;
@@ -41,9 +41,9 @@ class mail
         $mcnt = 0;
 
         $result = $dbc->db_query('SELECT * FROM mails WHERE user=\'' . $usrid . '\' AND box=\'' .
-            mysql_escape_string($boxid) . '\' ORDER BY time DESC');
-        $anz = mysql_num_rows($result);
-        while ($data = mysql_fetch_assoc($result))
+            db_escape($boxid) . '\' ORDER BY time DESC');
+        $anz = db_num_rows($result);
+        while ($data = db_fetch_assoc($result))
         {
             $mcnt++;
             $u = $data['user2'];
@@ -81,9 +81,9 @@ class mail
         // -------- NEW MAIL FORM -----------
         global $STYLESHEET, $REMOTE_FILES_DIR, $DATADIR, $sid, $usrid, $usr;
         if ($text != '')
-            $text = mail_format_text($text, $xnl2br);
+            $text = $this->mail_format_text($text, $xnl2br);
         if ($subject != '')
-            $subject = mail_format_text($subject);
+            $subject = $this->mail_format_text($subject);
         if ($text == '' && $usr['sig_mails'] != '')
             $text = "\n\n\n\n" . $usr['sig_mails'];
         if ($usr['bigacc'] == 'yes')
@@ -129,19 +129,19 @@ class mail
         $mcnt = 0;
 
         $result = db_query('SELECT * FROM mails WHERE user=\'' . $usrid . '\' AND box=\'' .
-            mysql_escape_string($box) . '\' ORDER BY time DESC');
-        $anz = mysql_num_rows($result);
-        while ($data = mysql_fetch_assoc($result))
+            db_escape($box) . '\' ORDER BY time DESC');
+        $anz = db_num_rows($result);
+        while ($data = db_fetch_assoc($result))
         {
             $mcnt++;
-            $sender = GetUser($data['user2']);
-            $time = nicetime2($data['time']);
+            $sender = (new get())->get_User($data['user2']);
+            $time = (new gres())->NiceTime2($data['time']);
             $text = html_entity_decode($data['text']);
             $text = str_replace('<br />', ' ', $text);
             if (strlen($text) > 50)
                 $text = substr($text, 0, 50) . ' ...';
             $text = htmlentities($text);
-            $subject = html_entity_decode($data[subject]);
+            $subject = html_entity_decode($data['subject']);
             if (strlen($subject) > 30)
                 $subject = substr($subject, 0, 30) . ' ...';
             $subject = htmlentities($subject);
@@ -163,22 +163,22 @@ class mail
     function transmit3_addbox($box)
     {
         global $usrid, $body, $list, $bound;
-        $sql = trim(getcheckedmail_str($box, $box));
+        $sql = trim((new get())->get_checkedmail_str($box, $box));
         if ($sql != '')
         {
             $r = db_query('SELECT * FROM mails WHERE ' . $sql . ';');
-            #echo mysql_error().' <tt>SELECT * FROM mails WHERE '.$sql.';</tt><br />';
-            while ($data = mysql_fetch_assoc($r))
+            #echo db_error().' <tt>SELECT * FROM mails WHERE '.$sql.';</tt><br />';
+            while ($data = db_fetch_assoc($r))
             {
-                $partner = getuser($data['user2']);
+                $partner = (new get())->get_User($data['user2']);
                 $data['subject'] = html_entity_decode($data['subject']);
                 $data['text'] = str_replace('<br />', "\r\n", html_entity_decode($data['text']));
                 $subject = $data['subject'];
                 if (strlen($subject) > 10)
                     $subject = substr($subject, 0, 10);
-                $ofn = $box . '_' . strftime('%d-%b-%y@%H-%M-%S', $data['time']) . '_' . $partner['name'] .
+                $ofn = $box . '_' . htn_strftime('%d-%b-%y@%H-%M-%S', $data['time']) . '_' . $partner['name'] .
                     '_' . $subject;
-                $ofn = eregi_replace('[\\\\\\/"*:?<>|]', '', $ofn);
+                $ofn = preg_replace('~[\\\\/"*:?<>|]~', '', $ofn);
                 $fn = $ofn;
                 $x = 0;
                 while (isset($list[$fn]))
@@ -194,7 +194,7 @@ class mail
                 else
                     $t = 'Absender/Empf&auml;nger';
                 $msg = $t . ':' . "\t" . $partner['name'] . "\r" . LF . 'Zeit:' . "\t" . "\t" .
-                    nicetime($data['time']) . "\r" . LF . 'Betreff:' . "\t" . $data['subject'] . "\r" .
+                    (new gres())->NiceTime($data['time']) . "\r" . LF . 'Betreff:' . "\t" . $data['subject'] . "\r" .
                     LF . "\r" . LF . $data['text'];
                 $msg = chunk_split(base64_encode($msg));
                 $body .= '--' . $bound . "\n" . 'Content-Type: text/plain; name="' . $fn .
@@ -208,8 +208,7 @@ class mail
         function check_email($email)
     {
         // ------------------ CHECK EMAIL ---------------
-        return (eregi('^[0-9a-zA-Z]([-_.]?[0-9a-zA-Z])*@[0-9a-zA-Z]([-.]?[0-9a-zA-Z])*\\.[a-zA-Z]{2,4}$',
-            $email) === false ? false : true);
+        return filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
     }
 }
 

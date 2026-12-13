@@ -1,12 +1,12 @@
 <html>
 <head>
-<title><? echo dirname($_SERVER['PHP_SELF']); ?></title>
+<title><?php echo dirname(($_SERVER['PHP_SELF'] ?? '')); ?></title>
 </head>
 <body>
-<h1><? echo dirname($_SERVER['PHP_SELF']); ?></h1>
+<h1><?php echo dirname(($_SERVER['PHP_SELF'] ?? '')); ?></h1>
 <hr />
 
-<?
+<?php
 
 $files = array();
 $d = dir('./');
@@ -32,10 +32,10 @@ if( isset($_GET['file']) )
     echo '<img src="' . $files[$i] . '" ' . $is[3] . ' /><hr />';
   }
   else*/
-  if(($i = array_search(trim($_GET['file']), $files)) !== false)
+  if(($i = array_search(trim(($_GET['file'] ?? '')), $files)) !== false)
   {
-    $is = getimagesize(trim($_GET['file']));
-    echo '<img src="' . trim($_GET['file']) . '" ' . $is[3] . ' /><hr />';
+    $is = getimagesize(trim(($_GET['file'] ?? '')));
+    echo '<img src="' . trim(($_GET['file'] ?? '')) . '" ' . $is[3] . ' /><hr />';
   }
 }
 
@@ -46,7 +46,7 @@ if($i > 0)
 }
 if($i < count($files)-1)
 {
-  echo '<a href="?file=' . htmlentities(urlencode($files[$i + 1])) . '">Nächstes Bild</a>';
+  echo '<a href="?file=' . htmlentities(urlencode($files[$i + 1])) . '">NÃ¤chstes Bild</a>';
 }
 if($i > 0 && $i < count($files)-1) echo '</p><hr />';
 
@@ -57,7 +57,7 @@ foreach($files as $i=>$file)
   $dat = getimagesize($file);
   $str .= str_pad($dat[0] . 'x' . $dat[1], 12, ' ');
   $str .= str_pad(ceil(filesize($file) / 1024) . ' KB', 12, ' ');
-  $str .= str_pad(strftime('%d. %B %Y', filemtime($file)), 20, ' ');
+  $str .= str_pad(htn_strftime('%d. %B %Y', filemtime($file)), 20, ' ');
   echo $str."\n";
 }
 echo '</pre>';

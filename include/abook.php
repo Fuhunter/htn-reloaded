@@ -11,7 +11,7 @@ class abook
         echo '<th>Benutzer</th><th>W&auml;hlen</th></tr>';
         $r = $dbc->db_query('SELECT u.id AS u_id, u.name AS u_name, a.id AS entry FROM abooks_entrys a JOIN users u ON a.remote_user=u.id WHERE a.user=' .
             $usrid . ' AND a.group=' . $g);
-        while ($entry = mysql_fetch_object($r))
+        while ($entry = db_fetch_object($r))
         {
             echo '<tr><td><a href="user.php?a=info&sid=' . $sid . '&user=' . $entry->uid .
                 '">' . $entry->u_name . '</a></td>';
@@ -25,16 +25,17 @@ class abook
     {
         $dbc = new dbc();
         global $usrid, $sid;
-        eval('$ch' . $ix . '=\' selected\';');
+        $ch1 = $ch2 = $ch3 = '';
+        ${'ch' . (int) $ix} = ' selected';
         $r = $dbc->db_query('SELECT u.id, u.name, a.id AS entry FROM abooks_entrys a JOIN users u ON a.remote_user=u.id WHERE a.user=' .
             $usrid . ' AND a.group=' . $ix);
-        if (mysql_num_rows($r) > 0)
+        if (db_num_rows($r) > 0)
         {
             echo '<form action="abook.php?sid=' . $sid . '&amp;m=saveadmin&amp;group=' . $ix .
                 '" method="post">
         <table>
         <tr><th>User</th><th>Gruppe</th><th>L&ouml;schen?</th></tr>';
-            while ($user = mysql_fetch_assoc($r))
+            while ($user = db_fetch_assoc($r))
             {
                 echo '<tr><td width="100"><a href="user.php?a=info&sid=' . $sid . '&user=' . $user['id'] .
                     '">' . $user['name'] . '</a></td>';

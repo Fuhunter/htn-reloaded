@@ -1,36 +1,18 @@
 <?php
 
+/**
+ * Zugriff auf die gemeinsame PDO-Verbindung (siehe include/db.php).
+ */
+class Dbpdo
+{
+    public string $error = '';
 
-class Dbpdo {
-	
-	private $uid=dbuid; 		#Benutzename
-	private $pw=dbPw;			#Password
-	private $serv=dbServ;		#Datenbank Server
-	private $dbname=dbname;		#Datenbank Name
-	
-	private $db_obj = null;  			#Datenbank Objekt PDO
-	public $error;						#Fehler Varibale
-	
-	public function __construct() {
-
-		$db="mysql:dbname=".$this->dbname.";host=".$this->serv;  #mysql:dbname=Datenbankname;host=localhost
-		
-		try{
-			 $this->db_obj = new PDO($db, $this->uid, $this->pw);
-		}
-		catch (PDOException $e)
-        {
-            $this->error='Fehler beim Öffnen der Datenbank: ' . $e->getMessage();
-            echo $this->error; #Fehler ausgabe
-        } 
-			
-	 }// Ende construct
-	
-	public function get_db()
+    public function get_db(): ?PDO
     {
-         return $this->db_obj;
-    }  
-	
-	
-	
+        $pdo = db_connection(false);
+        if ($pdo === null) {
+            $this->error = 'Fehler beim Ã–ffnen der Datenbank: ' . db_error();
+        }
+        return $pdo;
+    }
 }

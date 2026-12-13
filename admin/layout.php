@@ -28,7 +28,7 @@ function basicheader($title)
   if($stylesheets[$stylesheet]['id']=='' || $stylesheet=='') $stylesheet=$standard_stylesheet;
   
   $ts=time()+1;
-  echo '<?xml version="1.0" encoding="ISO-8859-1"?>'."\n";
+  echo '<?xml version="1.0" encoding="UTF-8"?>'."\n";
   echo '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
   <html>
   <head>
@@ -69,7 +69,7 @@ function createlayout_top($title='HackTheNet', $nomenu=false)
     echo '<ul class="navigation">
     ';
     
-    if ($_SESSION['level'] >= 5)
+    if (($_SESSION['level'] ?? '') >= 5)
     {
       // INGAME ITEMS
             
@@ -79,12 +79,12 @@ function createlayout_top($title='HackTheNet', $nomenu=false)
         $hw = 'Du hast '.$usr['newmail'].' neue Message'.$hw;
       }
      
-      menu_entry('../game.php?m=start'.$sid, 'Game Menü', 'Zurück zum Game Menü.');
-      menu_entry('index.php?m=news'.$sid, 'News', 'Hier könnt Ihr News eintragen und bearbeiten.');
-      menu_entry('index.php?m=wart'.$sid, 'Wartungs Arbeiten','Spiel in den Wartungs Modus Schalten und Begründung festlegen.');     
+      menu_entry('../game.php?m=start'.$sid, 'Game MenÃ¼', 'ZurÃ¼ck zum Game MenÃ¼.');
+      menu_entry('index.php?m=news'.$sid, 'News', 'Hier kÃ¶nnt Ihr News eintragen und bearbeiten.');
+      menu_entry('index.php?m=wart'.$sid, 'Wartungs Arbeiten','Spiel in den Wartungs Modus Schalten und BegrÃ¼ndung festlegen.');     
       menu_entry('index.php?m=lock'.$sid, 'User Sperren', 'Hier kannst du einen Spieler auf Zeit Sperren oder dauerhaft Sperren.');
       menu_entry('index.php?m=opt'.$sid, 'Optionen');
-      menu_entry('index.php?m=fill'.$sid, 'Subnetze', 'Hier kannst du Subnetze füllen.');
+      menu_entry('index.php?m=fill'.$sid, 'Subnetze', 'Hier kannst du Subnetze fÃ¼llen.');
       
       
     }

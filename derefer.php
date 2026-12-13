@@ -1,9 +1,9 @@
 <?php
 
-$url = $_GET['u'];
+$url = ($_GET['u'] ?? '');
 $url = urldecode($url);
 
-if(eregi('http://.*',$url)!=false)
+if(preg_match('~https?://~i', $url))
 {
 echo '<html>
 <head>

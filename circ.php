@@ -16,7 +16,7 @@ $layout->createlayout_bottom();
 
 $uix = $usr['id'];
 $user = $get->get_User($uix);
-$cluster = $get->get_cluster($uix['cluster']);
+$cluster = $get->get_cluster($user['cluster'] ?? 0);
 
 ?>
 <applet code=IRCApplet.class archive="irc/irc.jar,irc/pixx.jar" width=640 height=400>
@@ -25,7 +25,7 @@ $cluster = $get->get_cluster($uix['cluster']);
 <param name="nick" value="<?=$user['name'];?>">
 <param name="alternatenick" value="<?=$user['name'];?>_alt">
 <param name="name" value="Java User">
-<param name="host" value="<?=$name['irc_server'];?>">
+<param name="host" value="<?=htmlspecialchars($htn_settings['irc_server'] ?? 'irc.example.org');?>">
 <param name="gui" value="pixx">
 
-<param name="command1" value="join #<?=$cluster['name'];?>">
+<param name="command1" value="join #<?=htmlspecialchars($cluster['name'] ?? 'htn');?>">

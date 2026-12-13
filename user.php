@@ -4,15 +4,18 @@ define('IN_HTN', 1);
 $FILE_REQUIRES_PC = false;
 include ('ingame.php');
 
-$action = $_REQUEST['page'];
+// Variablen, die nur in einzelnen Zweigen gesetzt werden
+$avatar = $bigacc = $gb = $geschl = $hp = $locked = $msg = $ort = $pchw = $statx = $scluster = '';
+
+$action = ($_REQUEST['page'] ?? '');
 if ($action == '')
-    $action = $_REQUEST['mode'];
+    $action = ($_REQUEST['mode'] ?? '');
 if ($action == '')
-    $action = $_REQUEST['action'];
+    $action = ($_REQUEST['action'] ?? '');
 if ($action == '')
-    $action = $_REQUEST['a'];
+    $action = ($_REQUEST['a'] ?? '');
 if ($action == '')
-    $action = $_REQUEST['m'];
+    $action = ($_REQUEST['m'] ?? '');
 
 $layout = new layout();
 $mail = new mail();
@@ -30,9 +33,9 @@ switch ($action)
 
         echo '<br /><br />';
 
-        while (list($bez, $val) = each($usr))
+        foreach ($usr as $bez => $val)
         {
-            $usr[$bez] = $gres->safeentities(html_entity_decode($val));
+            $usr[$bez] = $gres->safeentities(html_entity_decode((string)$val));
         }
 
         $m = '';
@@ -109,7 +112,7 @@ switch ($action)
             $account = 'normal';
 
 
-        if (eregi('http://.*/.*', $usr['avatar']) !== false)
+        if (preg_match('~https?://.*/~i', $usr['avatar']))
             $avatar = '<br />' . LF . '<img src="' . $usr['avatar'] . '" alt="Avatar" />';
 
         $xsinfo = '';
@@ -158,11 +161,10 @@ switch ($action)
 
         if ($usr['bigacc'] == 'yes')
         {
-            $tmp = parse_url('http://' . $_SERVER['HTTP_HOST'] . '/' . $_SERVER['PHP_SELF']);
-
-            $url = 'http://' . $tmp['host'] . $tmp['path'] . '/usrimg.php/' . $server . '-' .
+            $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+            $dir = rtrim(str_replace('\\', '/', dirname($_SERVER['PHP_SELF'] ?? '/')), '/');
+            $url = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . $dir . '/usrimg.php/' . $server . '-' .
                 $usrid . '.png';
-            $url = str_replace('//', '/', $url);
             $usrimg = ($usr['enable_usrimg'] != 'yes' ? '' : 'checked="checked" ');
             $usrimg = '<input type="checkbox" value="yes" name="enable_usrimg" ' . $usrimg .
                 '/>
@@ -327,7 +329,7 @@ switch ($action)
 
     case 'saveconfig': //------------------------- SAVE CONFIG -------------------------------
 
-        if ($_POST['delete_account'] == 'yes')
+        if (($_POST['delete_account'] ?? '') == 'yes')
         {
             echo '<html><head><title>Account l&ouml;schen</title></head><body style="font-family:arial;">
     <br /><br /><br /><br /><hr>
@@ -339,13 +341,13 @@ switch ($action)
             $code = $gres->random_string(16);
 
             $body = 'Hallo ' . $usr['name'] . '!' . LF . "\n" .
-                'Schade, dass du deinen Account bei www.hackthenet.org löschen möchtest!' . LF .
+                'Schade, dass du deinen Account bei www.hackthenet.org lÃ¶schen mÃ¶chtest!' . LF .
                 "\n";
             $body .= 'Wenn du dir ganz sicher bist, klicke auf den folgenden Link:' . "\n";
-            $body .= 'http://' . $_SERVER['HTTP_HOST'] . dirname($_SERVER['PHP_SELF']) .
+            $body .= 'http://' . ($_SERVER['HTTP_HOST'] ?? '') . dirname(($_SERVER['PHP_SELF'] ?? '')) .
                 '/pub.php?a=deleteaccount&code=' . $code;
 
-            if (!@mail($usr['email'], 'HackTheNet-Account löschen?', $body,
+            if (!@mail($usr['email'], 'HackTheNet-Account lÃ¶schen?', $body,
                 'From: robot@hackthenet.org'))
             {
                 echo nl2br($body);
@@ -355,42 +357,42 @@ switch ($action)
             @unlink('data/login/' . $sid . '.txt');
         } else
         {
-            # Nicht Account löschen sondern Settings speichern
+            # Nicht Account lÃ¶schen sondern Settings speichern
 
-            $g = $_POST['sex'];
+            $g = ($_POST['sex'] ?? '');
             if ($g == '')
                 $g = 'x';
-            $birthday = $_POST['bday'] . '.' . $_POST['bmonth'] . '.' . $_POST['byear'];
-            $hp = trim($_POST['homepage']);
-            $ort = trim($_POST['ort']);
-            $text = trim($_POST['aboutme']);
-            $sig_mails = trim($_POST['sig_mails']);
-            $sig_board = trim($_POST['sig_board']);
-            $inbox_full = trim($_POST['inbox_full']);
-            $avatar = trim($_POST['avatar']);
-            $style = $_POST['style'];
-            $noipcheck = ($_POST['ipcheck'] != 'yes' ? 'yes' : 'no');
+            $birthday = ($_POST['bday'] ?? '') . '.' . ($_POST['bmonth'] ?? '') . '.' . ($_POST['byear'] ?? '');
+            $hp = trim(($_POST['homepage'] ?? ''));
+            $ort = trim(($_POST['ort'] ?? ''));
+            $text = trim(($_POST['aboutme'] ?? ''));
+            $sig_mails = trim(($_POST['sig_mails'] ?? ''));
+            $sig_board = trim(($_POST['sig_board'] ?? ''));
+            $inbox_full = trim(($_POST['inbox_full'] ?? ''));
+            $avatar = trim(($_POST['avatar'] ?? ''));
+            $style = ($_POST['style'] ?? '');
+            $noipcheck = (($_POST['ipcheck'] ?? '') != 'yes' ? 'yes' : 'no');
 
-            $usessl = ($_POST['usessl'] == 'yes' ? 'yes' : 'no');
+            $usessl = (($_POST['usessl'] ?? '') == 'yes' ? 'yes' : 'no');
             if ($usr['bigacc'] != 'yes')
                 $usessl = 'no';
 
-            $enable_usrimg = ($_POST['enable_usrimg'] == 'yes' ? 'yes' : 'no');
+            $enable_usrimg = (($_POST['enable_usrimg'] ?? '') == 'yes' ? 'yes' : 'no');
             if ($usr['bigacc'] != 'yes')
                 $enable_usrimg = 'no';
 
-            $usrimg_fmt = $_POST['usrimg_fmt'];
+            $usrimg_fmt = ($_POST['usrimg_fmt'] ?? '');
 
             $pcs = explode(',', $usr['pcs']);
 
             $e = false;
             $error = '';
 
-            if (eregi('http://.*', $hp) == false)
+            if (!preg_match('~https?://~i', $hp))
             {
                 $hp = '';
             }
-            if (eregi('http://.*/.*', $avatar) == false)
+            if (!preg_match('~https?://.*/~i', $avatar))
             {
                 $avatar = '';
             }
@@ -420,7 +422,7 @@ switch ($action)
             if ($e == false)
             {
 
-                while (list($bez, $val) = each($_POST))
+                foreach ($_POST as $bez => $val)
                     $_POST[$bez] = html_entity_decode($val);
 
                 $usr['gender'] = $g;
@@ -447,13 +449,12 @@ switch ($action)
                 header('Location: user.php?a=config&sid=' . $sid . '&ok=' . urlencode('Die &Auml;nderungen wurden gespeichert.'));
             } else
             {
-                site_header('Optionen');
-                body_start();
-                echo '<h2>Optionen</h2>';
+                $layout->createlayout_top('HackTheNet - Optionen');
+                echo '<div class="content"><h2>Optionen</h2>';
                 echo '<div class="error">FEHLER:<br />' . $msg . '<br /><br />';
                 echo 'Aufgrund dieser Fehler wurden die &Auml;nderungen <i>nicht</i> &uuml;bernommen!</div>';
                 echo '</div>';
-                site_footer();
+                $layout->createlayout_bottom();
             }
 
         }
@@ -461,20 +462,20 @@ switch ($action)
         break;
 
     case 'setmailaddy': //------------------------- SET MAIL ADDY -------------------------------
-        $email = trim($_POST['email']);
+        $email = trim(($_POST['email'] ?? ''));
         if (!$mail->check_email($email))
         {
             $gres->simple_message('Bitte eine g&uuml;ltige Email-Adresse im Format xxx@yyy.zz angeben!');
         } else
         {
-            $pwd = trim($_POST['pwd']);
+            $pwd = trim(($_POST['pwd'] ?? ''));
             $real_pwd = $usr['password'];
 
             if ($pwd == $real_pwd || md5($pwd) == $real_pwd)
             {
-                $dbc->db_query('UPDATE users SET email=\'' . mysql_escape_string($email) . '\' WHERE id=\'' .
+                $dbc->db_query('UPDATE users SET email=\'' . db_escape($email) . '\' WHERE id=\'' .
                     $usrid . '\'');
-                echo mysql_error();
+                echo db_error();
                 header('Location: user.php?a=config&sid=' . $sid . '&saved=1');
             } else
             {
@@ -484,7 +485,7 @@ switch ($action)
         break;
 
     case 'info': //------------------------- INFO -------------------------------
-        $index = $_REQUEST['user'];
+        $index = ($_REQUEST['user'] ?? '');
         $a = $get->get_user($index);
         if ($a != false)
         {
@@ -510,7 +511,7 @@ switch ($action)
                 if ($a['locked_till'] == 0)
                     $lotime = 'auf unbegrenzte Zeit';
                 else
-                    $lotime = ' bis ' . nicetime($a['locked_till']);
+                    $lotime = ' bis ' . $gres->NiceTime($a['locked_till']);
                 $locked = '<tr id="account-locked">' . LF . '<th>Besonderheiten:</th>' . LF .
                     '<td>Account gesperrt ' . $lotime . '</td>' . LF . '</tr>' . LF;
             }
@@ -530,12 +531,12 @@ switch ($action)
                         '</tr>' . "\n";
                 }
             }
-            if (eregi('http://.*', $a['homepage']) != false)
+            if (preg_match('~https?://~i', $a['homepage']))
             {
                 $hp = $gres->dereferurl($a['homepage']);
                 $hp = $gres->safeentities($hp);
                 $hp = '<tr>' . LF . '<th>Homepage:</th><td><a href="' . $hp . '">' .
-                    safeentities($a['homepage']) . '</a></td>' . LF . '</tr>' . "\n";
+                    $gres->safeentities($a['homepage']) . '</a></td>' . LF . '</tr>' . "\n";
             }
             $descr = nl2br($a['infotext']);
             $c = $a['cluster'];
@@ -548,10 +549,10 @@ switch ($action)
                 $scluster = 'keiner';
 
             $spcs = '';
-            $sql = $dbc->db_query('SELECT * FROM pcs WHERE owner=' . mysql_escape_string($a['id']) .
+            $sql = $dbc->db_query('SELECT * FROM pcs WHERE owner=' . db_escape($a['id']) .
                 ' ORDER BY name ASC;');
-            $pccnt = mysql_num_rows($sql);
-            while ($xpc = mysql_fetch_assoc($sql))
+            $pccnt = db_num_rows($sql);
+            while ($xpc = db_fetch_assoc($sql))
             {
                 $country = $get->Get_Country('id', $xpc['country']);
                 $xpc['name'] = htmlentities($xpc['name']);
@@ -605,7 +606,7 @@ switch ($action)
             $attack = 'Letztes Login: <i>' . $gres->nicetime3($a['login_time']) .
                 '</i><br />Angriff: <i>' . $attack . '</i>';
 
-            if (eregi('http://.*/.*', $a['avatar']) !== false)
+            if (preg_match('~https?://.*/~i', $a['avatar']))
             {
                 #if($usr['sid_ip']!='noip')
 
@@ -667,9 +668,9 @@ switch ($action)
         break;
 
     case 'newpwd': //------------------------- NEW PWD -------------------------------
-        $pwd = trim($_POST['pwd']);
-        $pwd2 = trim($_POST['pwd2']);
-        $apwd = md5(trim($_POST['apwd']));
+        $pwd = trim(($_POST['pwd'] ?? ''));
+        $pwd2 = trim(($_POST['pwd2'] ?? ''));
+        $apwd = md5(trim(($_POST['apwd'] ?? '')));
         $oldpwd = $get->get_pwd($usrid);
 
         if ($oldpwd['password'] == $apwd)

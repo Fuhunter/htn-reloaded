@@ -15,10 +15,10 @@ class dbc
     }
     public function db_select($name)
     {
-        $r = mysql_select_db($name);
-        if (mysql_error() != '' || $r == false)
+        $r = db_select_db($name);
+        if (db_error() != '' || $r == false)
         {
-            die('Fehler beim Auswaehlen der DB:<br />' . mysql_error());
+            die('Fehler beim Auswaehlen der DB:<br />' . db_error());
         }
         return $r;
     }
@@ -27,11 +27,11 @@ class dbc
     {
         global $_query_cnt;
 
-        $r = mysql_query($q);
+        $r = db_try_query($q);
         $_query_cnt++;
-        if (mysql_error() != '')
+        if (db_error() != '')
         {
-            die('<tt>' . $q . '</tt><br />caused an error:<br />' . mysql_error());
+            die('<tt>' . $q . '</tt><br />caused an error:<br />' . db_error());
         }
         return $r;
     }

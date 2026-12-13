@@ -5,7 +5,7 @@ if (!defined('IN_HTN'))
 }
 $navi = "";
 if (isset($_GET['m']))
-    $navi = $_GET['m'];
+    $navi = ($_GET['m'] ?? '');
 
 $link = array("wart" => "wartung.php", "news" => "news.php", "lock" =>
     "lock.php", "multi" => "multi.php", "opt" => "option.php", "fill" => "fill.php");

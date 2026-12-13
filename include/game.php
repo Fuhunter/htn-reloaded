@@ -95,7 +95,7 @@ class game
             $xm *= 60;
             #$xm+=time();
 
-            $lastend = ($full < 1 ? time() : mysql_result($r, $full - 1, 'end'));
+            $lastend = ($full < 1 ? time() : db_result($r, $full - 1, 'end'));
             $xm += $lastend;
 
             $m .= '</td><td>' . $gres->nicetime2($xm, false, ' um ', ' Uhr');

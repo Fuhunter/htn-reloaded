@@ -12,9 +12,9 @@ class cboard
         $admin = ($usr['clusterstat'] == CS_ADMIN || $usr['clusterstat'] == CS_COADMIN);
 
         $result = $dbc->db_query('SELECT * FROM cboards WHERE cluster LIKE \'' .
-            mysql_escape_string($cix) . '\' AND box LIKE \'' . mysql_escape_string($boxid) .
+            db_escape($cix) . '\' AND box LIKE \'' . db_escape($boxid) .
             '\' AND relative LIKE \'-1\' ORDER BY time ASC;');
-        $cnt = mysql_num_rows($result);
+        $cnt = db_num_rows($result);
         if ($cnt == 0)
             echo '<p>Es gibt keine Eintr&auml;ge in diesem Ordner.</p>' . "\n";
         else
@@ -30,20 +30,23 @@ class cboard
             echo '</tr>' . "\n";
 
             $output = '';
-            while ($data = mysql_fetch_assoc($result))
+            while ($data = db_fetch_assoc($result))
             {
                 $tmp = '';
                 $r = $dbc->db_query('SELECT * FROM cboards WHERE cluster LIKE \'' .
-                    mysql_escape_string($cix) . '\' AND relative LIKE \'' . mysql_escape_string($data['thread']) .
+                    db_escape($cix) . '\' AND relative LIKE \'' . db_escape($data['thread']) .
                     '\' ORDER BY time ASC;');
-                $aws = mysql_num_rows($r);
+                $aws = db_num_rows($r);
                 if ($aws > 0)
                 {
-                    $lastm_usr['id'] = mysql_result($r, $aws - 1, 'user');
-                    $lastm_usr['name'] = mysql_result($r, $aws - 1, 'user_name'); #=getuser(mysql_result($r,$aws-1,'user'),'id');
-                    $lastm_time = mysql_result($r, $aws - 1, 'time');
+                    $lastm_usr['id'] = db_result($r, $aws - 1, 'user');
+                    $lastm_usr['name'] = db_result($r, $aws - 1, 'user_name'); #=getuser(db_result($r,$aws-1,'user'),'id');
+                    $lastm_time = db_result($r, $aws - 1, 'time');
                 } else
+                {
+                    $lastm_usr = array('id' => $data['user'], 'name' => $data['user_name']);
                     $lastm_time = $data['time'];
+                }
 
                 $tmp .= '<tr>' . "\n";
                 #$sender=getuser($data['user'],'id');
@@ -57,7 +60,7 @@ class cboard
                 if ($lastm_time == $data['time'])
                     $slm = 'nein';
                 else
-                    $slm = $gres->nicetime($lastm_time, true) . ' von <a href="user.php?a=info&amp;sid=' .
+                    $slm = $gres->nicetime($lastm_time) . ' von <a href="user.php?a=info&amp;sid=' .
                         $sid . '&amp;user=' . $lastm_usr['id'] . '">' . $lastm_usr['name'] . '</a>';
                 $tmp .= '<td>' . $slm . '</td>';
                 if ($aws < 1)
@@ -65,7 +68,7 @@ class cboard
                 $tmp .= '<td>' . $aws . '</td>';
                 if ($admin)
                 {
-                    $t = $data[thread];
+                    $t = $data['thread'];
                     $ch1 = ($data['box'] == 0 ? ' selected' : '');
                     $ch2 = ($data['box'] == 1 ? ' selected' : '');
                     $ch3 = ($data['box'] == 2 ? ' selected' : '');
@@ -88,14 +91,14 @@ class cboard
             {
                 echo '<tr id="cluster-board-folder' . ($boxid + 1) . '-confirm">' . "\n";
                 echo '<td colspan="6"><select name="axion">';
-                echo '<option value="delete">Löschen</option>';
+                echo '<option value="delete">LÃ¶schen</option>';
                 if ($boxid != 0)
                     echo '<option value="folder1">In Ordner 1 verschieben</option>';
                 if ($boxid != 1)
                     echo '<option value="folder2">In Ordner 2 verschieben</option>';
                 if ($boxid != 2)
                     echo '<option value="folder3">In Ordner 3 verschieben</option>';
-                echo '</select> <input type="submit" value="Ausführen" /></td>' . LF . '</tr>' .
+                echo '</select> <input type="submit" value="AusfÃ¼hren" /></td>' . LF . '</tr>' .
                     "\n";
             }
             echo '</table>';
@@ -110,7 +113,7 @@ class cboard
     	$ingame = new ingame();
         global $STYLESHEET, $DATADIR, $sid;
         #$sender=getuser($data[user]);
-        if ($data[relative] == -1)
+        if ($data['relative'] == -1)
             echo '<h3>Beitrag: ' . $data['subject'] . '</h3><br />' . "\n";
         $cstat = $ingame->cscodetostring($data['user_cstat']);
         $time = $gres->nicetime($data['time']);
@@ -160,7 +163,7 @@ class cboard
         $a = $this->LoadSmilies();
         for ($i = 0; $i < count($a); $i++)
         {
-            $text = str_replace(htmlentities($a[$i][symbol]), '<img src="smilies/' . $a[$i]['file'] .
+            $text = str_replace(htmlentities($a[$i]['symbol']), '<img src="smilies/' . $a[$i]['file'] .
                 '" align=middle border=0>', $text);
         }
         #$text=replace_uri($text);
@@ -194,8 +197,9 @@ class cboard
 
         echo '<tr><th>Dein Beitrag:</th>
   <td><textarea name="text" cols="50" rows="5" onkeyup="setCaret(this)" onmouseup="setCaret(this)" onchange="setCaret(this)">';
-        if (trim($_REQUEST['text']) != '')
-            $t = trim($_REQUEST['text']);
+        $t = '';
+        if (trim(($_REQUEST['text'] ?? '')) != '')
+            $t = trim(($_REQUEST['text'] ?? ''));
         elseif ($usr['sig_board'] != '')
             $t = "\n\n\n\n" . $usr['sig_board'];
         echo stripslashes($t);
@@ -215,7 +219,7 @@ class cboard
   </tr>
   </table>';
         if (isset($_REQUEST['threadid']))
-            echo '<input name="threadid" type=hidden value="' . $_REQUEST['threadid'] . '">';
+            echo '<input name="threadid" type=hidden value="' . ($_REQUEST['threadid'] ?? '') . '">';
         echo '</form>';
     }
 

@@ -1,6 +1,45 @@
 # HTN-Reloaded v2.2
 Edited version of HTN 2.1 from seberoth
 
+## PHP 8.5
+
+This version runs on **PHP 8.5** with MariaDB/MySQL through PDO.
+See [docs/PHP85_UPGRADE_PLAN.md](docs/PHP85_UPGRADE_PLAN.md) for what changed.
+
+### Start with Docker
+
+```sh
+docker compose up -d --build
+```
+
+Then open http://localhost:8080/install.php and follow the installer.
+The database credentials are taken from the environment (`HTN_DB_HOST`,
+`HTN_DB_USER`, `HTN_DB_PASSWORD`, `HTN_DB_NAME`, `HTN_DB_PORT`); in the compose
+setup the password is `htn` unless `HTN_DB_PASSWORD` is set.
+
+Without Docker: PHP 8.5 with `pdo_mysql`, `gd` and `intl`, a MariaDB/MySQL
+database, the web server user must be able to write to `data/`. Either set the
+`HTN_DB_*` variables or let the installer write `config.local.php`.
+
+### Tests
+
+End-to-end tests (Playwright) install the game, register players and play it:
+upgrades, mails, clusters, transfers, attacks, the admin area and deleting
+accounts, plus a crawl of every in-game page. Any PHP warning, notice,
+deprecation or JavaScript error fails the run.
+
+```sh
+docker compose up -d --build
+cd tests/e2e
+npm ci
+npx playwright install chromium
+HTN_DB_PASSWORD=htn npx playwright test
+docker compose logs app | ../tools/check-php-log.sh
+```
+
+The tests need an empty database (a fresh `docker compose down -v` and `up`).
+GitHub Actions runs the same steps (`.github/workflows/php85.yml`).
+
 
 
     +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -25,8 +64,8 @@ Edited version of HTN 2.1 from seberoth
     Version htn Reload 2.1
 
       Systemanforderungen:
-      PHP 5.2: mindestens PHP 5.2.0
-      MySQL 4.0.x
+      PHP 8.5 (Erweiterungen pdo_mysql, gd, intl, mbstring)
+      MariaDB 10.6+ oder MySQL 8
     
       Apache-Webserver empfohlen
       

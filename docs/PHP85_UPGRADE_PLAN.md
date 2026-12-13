@@ -9,6 +9,30 @@ tested on their own.
 All work happens on a dev branch (`claude/gallant-shannon-kxwyxe`, or a `dev` branch
 cut from it). `master` is not touched until the whole upgrade has been tested.
 
+## Status (branch `dev`)
+
+The plan has been carried out on the `dev` branch. There is no live installation, so
+no data migration was needed: a fresh install with `install.php` is the upgrade path.
+
+- Runs on PHP 8.5 with MariaDB 11 (Docker: `docker compose up -d --build`).
+- `include/db.php` replaces the `mysql_*` functions with PDO (`db_*` helpers with
+  the same behaviour; `db_prepared()` for new code). The schema is in
+  `sql/schema.sql` (InnoDB, utf8mb4, numeric columns `NOT NULL DEFAULT 0`,
+  timestamps as `INT`).
+- All removed features (`ereg`, `each`, `/e` regex modifier, `__autoload`, `{}`
+  string offsets, old casts, `strftime`, short open tags, bareword array keys,
+  `eval()`) are replaced. Files are UTF-8.
+- Undefined variables/indexes, `null` passed to string functions and `''` used in
+  arithmetic were fixed where the game reaches them.
+- Bugs found along the way were fixed (cluster founding, cluster settings, battle
+  log, transfers to clusters, user-image URL, login "Ignorieren" button, admin
+  area options/news/fill pages, ...).
+- Tests: `tests/e2e` (Playwright, 28 tests) and `.github/workflows/php85.yml`.
+
+Known limitations, not changed: passwords are still stored as unsalted MD5 (as in
+the original), the IRC chat uses a Java applet that browsers no longer run, and
+mails are sent with `mail()`, which needs a configured mail server.
+
 ## 1. What the audit found
 
 Every `.php` file was scanned with grep and linted with `php -l` (PHP 8.3 in this

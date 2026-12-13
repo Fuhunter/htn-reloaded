@@ -1,0 +1,11 @@
+{
+  "name": "htn-e2e-tests",
+  "private": true,
+  "description": "End-to-end tests: HackTheNet is installable and playable without PHP errors",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

@@ -9,13 +9,16 @@ define('IN_HTN', 1);
 $FILE_REQUIRES_PC = TRUE;
 include('ingame.php');
 
-$action = $_REQUEST['page'];
-if($action == '') $action = $_REQUEST['mode'];
-if($action == '') $action = $_REQUEST['action'];
-if($action == '') $action = $_REQUEST['a'];
-if($action == '') $action = $_REQUEST['m'];
+// Variablen, die nur in einzelnen Zweigen gesetzt werden
+$bigacc = $msg = $modul = $s = '';
 
-if($pc['mk']<1) { no_(); exit; }
+$action = ($_REQUEST['page'] ?? '');
+if($action == '') $action = ($_REQUEST['mode'] ?? '');
+if($action == '') $action = ($_REQUEST['action'] ?? '');
+if($action == '') $action = ($_REQUEST['a'] ?? '');
+if($action == '') $action = ($_REQUEST['m'] ?? '');
+
+if($pc['mk']<1) { $gres->no_(); exit; }
 if($pc['blocked']>time()) { exit; }
 
 $bucks=number_format($pc['credits'], 0, ',', '.');
@@ -36,21 +39,21 @@ function fill(s) {
 
 $bigacc='<br /><a href="#codebox" onclick="show_abook(\'pc\')">Adressbuch</a>';
 }
-createlayout_top('HackTheNet - Operation Center');
+$layout->createlayout_top('HackTheNet - Operation Center');
 echo '<div class="content" id="attacks">';
 echo '<h2>Operation Center</h2>';
 
-if(!isattackallowed($next,$last)) {
+if(!$ingame->isattackallowed($next,$last)) {
 #echo 'next='.$next.', last='.$last.'<br />';
 $total=($next-$last);
 #echo 'total='.$total.'<br />';
 $gone=time()-$last;
 #echo 'gone='.$gone.'<br />';
 $percent=round($gone*100/$total,0);
-echo '<div class="error"><h3>Hinweis</h3><p>Du kannst erst wieder '.nicetime2($next,true).' angreifen!</p></div>';
+echo '<div class="error"><h3>Hinweis</h3><p>Du kannst erst wieder '.$gres->NiceTime2($next,true).' angreifen!</p></div>';
 echo '<br /><p><img src="images/pbar.gif"> <strong>Reloading... '.$percent.' %</strong></p>';
 echo '</div></div>'; 
-createlayout_bottom(); 
+$layout->createlayout_bottom(); 
 exit;
 }
 
@@ -58,24 +61,24 @@ echo '<div id="attacks-attack1">';
 echo '<h3>Angriff erstellen</h3>';
 
 $v=$pc['mk']; $weapons='';
-  if(isavailh('scan',$pc)==true) { $weapons.='<tr class="greytr2"><td nowrap="nowrap">REMOTE SCAN</td><td><tt>REMOTE SCAN</tt></td><td>Spioniert fremde Rechner aus</td><td>Waffe</td></tr>'; }
-  if(isavailh('trojan',$pc)==true) {
+  if($gres->isavailh('scan',$pc)==true) { $weapons.='<tr class="greytr2"><td nowrap="nowrap">REMOTE SCAN</td><td><tt>REMOTE SCAN</tt></td><td>Spioniert fremde Rechner aus</td><td>Waffe</td></tr>'; }
+  if($gres->isavailh('trojan',$pc)==true) {
     $tEx='<table style="font-size:8pt;" class="nomargin">';
-    if(tisavail('defacement')==true) $tEx.='<tr><td nowrap="nowrap"><tt>TROJAN DEFACEMENT</tt></td><td>Du kannst die Beschreibung des gegnerischen Users &auml;ndern</td></tr>';
-    if(tisavail('transfer')==true) $tEx.='<tr><td nowrap="nowrap"><tt>TROJAN TRANSFER</tt></td><td>Klaut Geld</td></tr>';
-    if(tisavail('deactivate')==true) $tEx.='<tr><td nowrap="nowrap"><tt>TROJAN DEACTIVATE FIREWALL</tt></td><td>Deaktiviert die Firewall</td></tr>
+    if($ingame->tIsAvail('defacement')==true) $tEx.='<tr><td nowrap="nowrap"><tt>TROJAN DEFACEMENT</tt></td><td>Du kannst die Beschreibung des gegnerischen Users &auml;ndern</td></tr>';
+    if($ingame->tIsAvail('transfer')==true) $tEx.='<tr><td nowrap="nowrap"><tt>TROJAN TRANSFER</tt></td><td>Klaut Geld</td></tr>';
+    if($ingame->tIsAvail('deactivate')==true) $tEx.='<tr><td nowrap="nowrap"><tt>TROJAN DEACTIVATE FIREWALL</tt></td><td>Deaktiviert die Firewall</td></tr>
       <tr><td nowrap="nowrap"><tt>TROJAN DEACTIVATE AV</tt></td><td>Deaktiviert das Antivirus-Program</td></tr>
       <tr><td nowrap="nowrap"><tt>TROJAN DEACTIVATE IDS</tt></td><td>Deaktiviert das IDS</td></tr>';
     $tEx.='</table>';
     $weapons.='<tr class="greytr2"><td nowrap="nowrap">TROJAN [TYP]</td><td colspan=2>'.$tEx.'</td><td>Waffe</td></tr>';
   }
-  if(isavailh('smash',$pc)==true) { $weapons.='<tr class="greytr2"><td nowrap="nowrap">REMOTE SMASH [ITEM]</td><td nowrap><tt>REMOTE SMASH CPU</tt><br /> oder
+  if($gres->isavailh('smash',$pc)==true) { $weapons.='<tr class="greytr2"><td nowrap="nowrap">REMOTE SMASH [ITEM]</td><td nowrap><tt>REMOTE SMASH CPU</tt><br /> oder
     <tt>REMOTE SMASH FIREWALL</tt><br /> oder
     <tt>REMOTE SMASH SDK</tt>
     </td><td>Zerst&ouml;rt Prozessor (CPU), Firewall (FIREWALL) oder SDK (SDK) von fremden Rechnern</td><td>Waffe</td></tr>'; }
-  if(isavailh('block',$pc)==true) { $weapons.='<tr class="greytr2"><td nowrap="nowrap">REMOTE BLOCK</td><td><tt>REMOTE BLOCK</tt></td><td>Blockiert Computer f&uuml;r dessen Besitzer</td><td>Waffe</td></tr>'; }
+  if($gres->isavailh('block',$pc)==true) { $weapons.='<tr class="greytr2"><td nowrap="nowrap">REMOTE BLOCK</td><td><tt>REMOTE BLOCK</tt></td><td>Blockiert Computer f&uuml;r dessen Besitzer</td><td>Waffe</td></tr>'; }
 
-  if(isavailh('rh',$pc)==true) { $weapons.='<tr class="greytr2"><td nowrap="nowrap">REMOTE HIJACK</td><td><tt>REMOTE HIJACK</tt></td><td>Versucht, den Computer des Gegners zu &uuml;bernehmen</td><td>Waffe</td></tr>'; }
+  if($gres->isavailh('rh',$pc)==true) { $weapons.='<tr class="greytr2"><td nowrap="nowrap">REMOTE HIJACK</td><td><tt>REMOTE HIJACK</tt></td><td>Versucht, den Computer des Gegners zu &uuml;bernehmen</td><td>Waffe</td></tr>'; }
 
 #  <tr><td colspan="4"><sup>1)</sup> Diese Waffe kann entweder alleine oder zusammen mit dem Scan eingesetzt werden.
 #Eine Kombination zwischen dieser und einer anderen ist jedoch nicht m&ouml;glich.</td></tr>
@@ -101,7 +104,7 @@ echo '<p><b>Geld: '.$bucks.' Credits</b></p><br />
 <table>
 <tr><th>Angriffs-Script erstellen</th></tr>
 <tr><td>
-<textarea name="code" cols=70 rows=6>'.$_POST['code'].'</textarea>'.$bigacc.'
+<textarea name="code" cols=70 rows=6>'.($_POST['code'] ?? '').'</textarea>'.$bigacc.'
 </td></tr>
 <tr><th><input type="hidden" name="pcid" value="'.$pcid.'" />
 <input type="reset" value="  Reset  " /> <input type=submit value=" Weiter " /></th></tr>
@@ -109,17 +112,17 @@ echo '<p><b>Geld: '.$bucks.' Credits</b></p><br />
 </form>
 </div></div>';
 
-createlayout_bottom();
+$layout->createlayout_bottom();
 break;
 
 case 'opc_submit': // --------------- OPC Submit -----------------------
 
-$pc=getpc((int)$_POST['pcid']);
+$pc=$get->get_PC((int)($_POST['pcid'] ?? ''));
 if($pc===false) exit;
 
-if(!isattackallowed($b,$d)) exit;
+if(!$ingame->isattackallowed($b,$d)) exit;
 
-createlayout_top('HackTheNet - Operation Center');
+$layout->createlayout_top('HackTheNet - Operation Center');
 echo '<div class="content" id="attacks">';
 echo '<h2>Operation Center</h2>';
 echo '<div id="attacks-attack2">';
@@ -127,7 +130,7 @@ echo '<div id="attacks-attack2">';
 $emsg=''; $opt=''; $e='';
 $target=''; $scan=0; $trojan=0; $smash=0; $block=0; $hijack=0; $king=0;
 
-$code=str_replace(chr(9),'',$_POST['code']);
+$code=str_replace(chr(9),'',($_POST['code'] ?? ''));
 while(strpos($code,'  ')!=false) {
   $code=str_replace('  ',' ',$code);
 }
@@ -137,24 +140,24 @@ for($i=0;$i<count($lines);$i++) {
     $lines[$i]=explode(' ',trim($lines[$i]," \n\r\x0b\0\t"));
     switch(strtoupper($lines[$i][0])) {
 
-      case 'TARGET': $target=$lines[$i][1]; break;
+      case 'TARGET': $target=$lines[$i][1] ?? ''; break;
 
       case 'REMOTE':
-        switch(strtoupper(trim($lines[$i][1])))
+        switch(strtoupper(trim($lines[$i][1] ?? '')))
         {
         case 'SCAN': $scan=1; break;
-        case 'SMASH': $smash=1; $opt=trim($lines[$i][2]); break;
+        case 'SMASH': $smash=1; $opt=trim($lines[$i][2] ?? ''); break;
         case 'BLOCK': $block=1; break;
         case 'HIJACK': $hijack=1; break;
         default:
-          $emsg.='Unbekannter Befehl: <i>'.join($lines[$i],' ').'</i><br />';
+          $emsg.='Unbekannter Befehl: <i>'.htmlspecialchars(implode(' ',$lines[$i])).'</i><br />';
         break;
         }
       break;
 
       case 'TROJAN':
         $trojan=1;
-        $opt=trim($lines[$i][1]).' '.trim($lines[$i][2]);
+        $opt=trim($lines[$i][1] ?? '').' '.trim($lines[$i][2] ?? '');
       break;
 
       case 'KING':
@@ -162,7 +165,7 @@ for($i=0;$i<count($lines);$i++) {
       break;
 
       case 'MSG':
-      $s=trim($lines[$i][1]);
+      $s=trim($lines[$i][1] ?? '');
       if(substr($s,0,1)=='{') {
         $lines[$i]=join(' ',$lines[$i])."\n";
         $msg=substr($lines[$i],1);;
@@ -176,7 +179,7 @@ for($i=0;$i<count($lines);$i++) {
             break;
           } else $msg.=$aa;
         }
-        if(msg!='') {
+        if($msg!='') {
           $msg=substr($msg,3);
           $msg=substr($msg,0,strpos($msg,'}'));
         }
@@ -184,7 +187,7 @@ for($i=0;$i<count($lines);$i++) {
       break;
 
       default:
-        $emsg.='Unbekannter Befehl: <i>'.join($lines[$i],' ').'</i><br />';
+        $emsg.='Unbekannter Befehl: <i>'.htmlspecialchars(implode(' ',$lines[$i])).'</i><br />';
       break;
     }
   }
@@ -197,19 +200,19 @@ $msg=str_replace('|',' ',$msg);
 if(strlen($msg)>512) $msg=substr($msg,0,512);
 $text='';
 $target=trim($target," \n\r\x0b\0\t");
-if(eregi('^10\\.47\\.([0-9]{2,3})\\.([0-9]{1,3})$',$target)==true) {
-  $target=getpc(substr($target,6),'ip');
+if(preg_match('/^10\\.47\\.([0-9]{2,3})\\.([0-9]{1,3})$/',$target)) {
+  $target=$get->get_PC(substr($target,6),'ip');
   if($target===false) $e.='Ung&uuml;ltige Ziel-Adresse: Der PC existiert nicht!<br />';
 } else $e.='Ung&uuml;ltige Ziel-Adresse: IP-Adresse muss in der Form 10.47.x.x vorliegen!<br />';
 
 #if(is_noranKINGuser($target['owner']) && $localhost==false) { $e.='Du kannst keinen Administrator des Spiels angreifen!<br />'; }
-if($localhost==false) { if($target[owner]==$usrid) $e.='Du kannst dich nicht selber angreifen!<br />'; }
+if($localhost==false) { if($target['owner']==$usrid) $e.='Du kannst dich nicht selber angreifen!<br />'; }
 
-if($scan & isavailh('scan',$pc)==false) $e.='Der Scan ist noch nicht verf&uuml;gbar!<br />';
-if($trojan & isavailh('trojan',$pc)==false) $e.='Der Trojaner ist noch nicht verf&uuml;gbar!<br />';
-if($block & isavailh('block',$pc)==false) $e.='<tt>REMOTE BLOCK</tt> ist noch nicht verf&uuml;gbar!<br />';
-if($smash & isavailh('smash',$pc)==false) $e.='<tt>REMOTE SMASH</tt> ist noch nicht verf&uuml;gbar!<br />';
-if($hijack & isavailh('rh',$pc)==false) $e.='<tt>REMOTE HIJACK</tt> ist noch nicht verf&uuml;gbar!<br />';
+if($scan & $gres->isavailh('scan',$pc)==false) $e.='Der Scan ist noch nicht verf&uuml;gbar!<br />';
+if($trojan & $gres->isavailh('trojan',$pc)==false) $e.='Der Trojaner ist noch nicht verf&uuml;gbar!<br />';
+if($block & $gres->isavailh('block',$pc)==false) $e.='<tt>REMOTE BLOCK</tt> ist noch nicht verf&uuml;gbar!<br />';
+if($smash & $gres->isavailh('smash',$pc)==false) $e.='<tt>REMOTE SMASH</tt> ist noch nicht verf&uuml;gbar!<br />';
+if($hijack & $gres->isavailh('rh',$pc)==false) $e.='<tt>REMOTE HIJACK</tt> ist noch nicht verf&uuml;gbar!<br />';
 
 if($hijack & ($trojan || $scan || $smash || $block)) { $e.='Der Hijack kann nur alleine eingesetzt werden!<br />'; }
 if($trojan & ($smash || $block || $scan)) { $e.='Der Trojaner kann nur alleine eingesetzt werden!<br />'; }
@@ -243,19 +246,19 @@ if($trojan)
   switch($opt)
   {
     case 'DEFACEMENT':
-      if(tisavail('defacement')==false) $e.='Defacement ist noch nicht verf&uuml;gbar!<br />';
+      if($ingame->tIsAvail('defacement')==false) $e.='Defacement ist noch nicht verf&uuml;gbar!<br />';
       break;
     case 'TRANSFER':
-      if(tisavail('transfer')==false) $e.='Geld klauen ist noch nicht verf&uuml;gbar!<br />';
+      if($ingame->tIsAvail('transfer')==false) $e.='Geld klauen ist noch nicht verf&uuml;gbar!<br />';
       break;
     case 'DEACTIVATE FIREWALL':
-      if(tisavail('deactivate')==false) $e.='Deaktivierung ist noch nicht verf&uuml;gbar!<br />';
+      if($ingame->tIsAvail('deactivate')==false) $e.='Deaktivierung ist noch nicht verf&uuml;gbar!<br />';
       break;
     case 'DEACTIVATE AV':
-      if(tisavail('deactivate')==false) $e.='Deaktivierung ist noch nicht verf&uuml;gbar!<br />';
+      if($ingame->tIsAvail('deactivate')==false) $e.='Deaktivierung ist noch nicht verf&uuml;gbar!<br />';
       break;
     case 'DEACTIVATE IDS':
-      if(tisavail('deactivate')==false) $e.='Deaktivierung ist noch nicht verf&uuml;gbar!<br />';
+      if($ingame->tIsAvail('deactivate')==false) $e.='Deaktivierung ist noch nicht verf&uuml;gbar!<br />';
       break;
     default:
     $e.='Unbekannte Option f&uuml;r den Trojaner: <i>'.$opt.'</i>!<br />';
@@ -268,8 +271,8 @@ if($target['di']!='' && $target['dt']>time() && $trojan==1 && substr($opt,0,10)=
   $e.='Auf dem Zielrechner ist bereits ein Item deaktiviert! Es k&ouml;nnen nicht gleichzeitig mehrere Items auf einem PC deaktiviert sein!<br />';
 }
 
-$owner=@getuser($target['owner']);
-#if($owner['cluster'] == $no_ranking_cluster) $e.='Mitglieder dieses Clusters können nicht angegriffen werden!';
+$owner=@$get->get_User($target['owner']);
+#if($owner['cluster'] == $no_ranking_cluster) $e.='Mitglieder dieses Clusters kÃ¶nnen nicht angegriffen werden!';
 
 if($owner!=false && $owner['login_time']+MIN_INACTIVE_TIME > time() && substr_count($owner['pcs'],',')<2)
 {
@@ -280,16 +283,16 @@ if($owner!=false && $owner['login_time']+MIN_INACTIVE_TIME > time() && substr_co
         #echo 'my_points=$usr['points'], enemy_points=$owner['points'], pc_points=$target['points']';
         
         if( $enemy_points <= ($my_points * (10/100)) ) {
-          $r=db_query('SELECT * FROM `attacks` WHERE `from_usr`=\''.mysql_escape_string($owner['id']).'\' AND `to_usr`=\''.$usrid.'\' AND `type`<>\'scan\';');
+          $r=db_query('SELECT * FROM `attacks` WHERE `from_usr`=\''.db_escape($owner['id']).'\' AND `to_usr`=\''.$usrid.'\' AND `type`<>\'scan\';');
           
-          if(mysql_num_rows($r)==0) {
+          if(db_num_rows($r)==0) {
             $e.='Von diesem PC aus ('.$my_points.' Punkte) kannst du diesen PC ('.$enemy_points.' Punkte) nicht hijacken!<br />';
           }
         }
     }
     */
     if($scan==0) {
-      if(!is_pc_attackable($target))
+      if(!$ingame->is_pc_attackable($target))
       {
         $e.='Du kannst diesen armen, schwachen PC nicht angreifen!<br />';
       }
@@ -298,9 +301,9 @@ if($owner!=false && $owner['login_time']+MIN_INACTIVE_TIME > time() && substr_co
 
 
 
-$c=GetCountry('id',$pc['country']);
+$c=$get->get_Country('id',$pc['country']);
 $country=$c['name']; $out=$c['out']*9;
-$c=GetCountry('id',$target['country']);
+$c=$get->get_Country('id',$target['country']);
 $country2=$c['name']; $in=$c['in']*9;
 $cost=$in+$out;
 if($country==$country2) $cost=0;
@@ -346,9 +349,9 @@ else $text.='niemandem';
   if($block) $text.='<li>Es wird <tt>REMOTE BLOCK</tt> eingesetzt, um den feindlichen Rechner zu blockieren.</li>';
   if($hijack) $text.='<li>Es wird <tt>REMOTE HIJACK</tt> eingesetzt.</li>';
   if($king) $text.='<li><br /><br />Der KING ist der KING!</li>';
-  $acode=random_string(16);
-  file_put($DATADIR.'/tmp/attack_'.$acode.'.txt', implode('|', array($target[id], $scan, $trojan, $smash, $block, $hijack, $opt, $msg, $cost, $pc['id'])));
-  db_query('UPDATE users SET acode=\''.mysql_escape_string($acode).'\' WHERE id=\''.$usrid.'\' LIMIT 1;');
+  $acode=$gres->random_string(16);
+  $get->put_file($DATADIR.'/tmp/attack_'.$acode.'.txt', implode('|', array($target['id'], $scan, $trojan, $smash, $block, $hijack, $opt, $msg, $cost, $pc['id'])));
+  db_query('UPDATE users SET acode=\''.db_escape($acode).'\' WHERE id=\''.$usrid.'\' LIMIT 1;');
   $text.='<input type="hidden" name="acode" value="'.$acode.'">';
 
   $text.='</ul></td></tr>
@@ -378,27 +381,27 @@ echo 'Block: '.$block.'<br /> Hijack: '.$hijack.'<br />';
 echo 'Opt: '.$opt.'<br /> Kommentar: '.nl2br($msg).'<br />';
 echo '</tt>'; */
 
-createlayout_bottom();
+$layout->createlayout_bottom();
 break;
 
 case 'pre_execute': // ---------------------- PRE_EXECUTE -----------------------
 
-$code=$_POST[acode];
+$code=($_POST['acode'] ?? '');
 
-if(file_exists($DATADIR.'/tmp/attack_'.$code.'.txt')==false || $code!=$usr['acode']) { simple_message('Angriff ung&uuml;ltig. Bitte neu erstellen!'); exit; }
+if(file_exists($DATADIR.'/tmp/attack_'.$code.'.txt')==false || $code!=$usr['acode']) { $gres->simple_message('Angriff ung&uuml;ltig. Bitte neu erstellen!'); exit; }
 
-list($target,$scan,$trojan,$smash,$block,$hijack,$opt,$msg,$cost,$pcidnew)=explode('|',file_get($DATADIR.'/tmp/attack_'.$code.'.txt'));
+list($target,$scan,$trojan,$smash,$block,$hijack,$opt,$msg,$cost,$pcidnew)=explode('|',$get->get_file($DATADIR.'/tmp/attack_'.$code.'.txt'));
 
-if($pcidnew!=$pcid) { $pc=getpc($pcidnew); $pcid=$pcidnew; }
+if($pcidnew!=$pcid) { $pc=$get->get_PC($pcidnew); $pcid=$pcidnew; }
 
-if(!isattackallowed($b,$d)) exit;
+if(!$ingame->isattackallowed($b,$d)) exit;
 
 if($cost>0):
-  $pc[credits]-=$cost;
+  $pc['credits']-=$cost;
   db_query('UPDATE pcs SET credits='.$pc['credits'].' WHERE id='.$pcid.';');
 endif;
 
-$delay=110-((int)$pc[lan]*10);
+$delay=110-((int)$pc['lan']*10);
 $javascript='
 <script language="JavaScript" type="text/javascript">
 function anim(z) {
@@ -416,7 +419,7 @@ location.replace(\'battle.php?m=opc&sid='.$sid.'\');
 </script>';
 
 $bodytag=' onload="anim(1)"';
-createlayout_top('HackTheNet - Operation Center', false, false);
+$layout->createlayout_top('HackTheNet - Operation Center', false, false);
 echo '<div class="content" id="attacks">';
 echo '<h2>Operation Center</h2>';
 echo '<div id="attacks-attack3">';
@@ -430,39 +433,39 @@ echo '<form action="battle.php?a=execute&amp;sid='.$sid.'" method="post"><input 
 <p><form><input type=button onclick="abortattack()" value=" Abbrechen "></form></p>
 </div>
 </div>';
-createlayout_bottom();
+$layout->createlayout_bottom();
 
 break;
 
 case 'execute': // --------------------------------- EXECUTE ---------------------------------
 
-$code=$_REQUEST['acode'];
+$code=($_REQUEST['acode'] ?? '');
 
-$fn=$DATADIR.'/tmp/attack_'.$code.'.txt'; if(!file_exists($fn) || $code!=$usr['acode']) { no_('be1a'); exit; }
-list($target,$scan,$trojan,$smash,$block,$hijack,$opt,$msg,$cost,$pcidnew)=explode('|',file_get($fn));
+$fn=$DATADIR.'/tmp/attack_'.$code.'.txt'; if(!file_exists($fn) || $code!=$usr['acode']) { $gres->no_('be1a'); exit; }
+list($target,$scan,$trojan,$smash,$block,$hijack,$opt,$msg,$cost,$pcidnew)=explode('|',$get->get_file($fn));
 
-if($pcidnew!=$pcid) { $pc=getpc($pcidnew); $pcid=$pcidnew; }
+if($pcidnew!=$pcid) { $pc=$get->get_PC($pcidnew); $pcid=$pcidnew; }
 
-if(!isattackallowed($b,$d)) { simple_message('Ne ne ne!!','error'); exit; }
+if(!$ingame->isattackallowed($b,$d)) { $gres->simple_message('Ne ne ne!!','error'); exit; }
 
 if($localhost!=true || $usrid!=30 ) @unlink($fn);
 
 if(trim($msg)!='') $msg='<br />Der Angreifer hat folgende Nachricht f&uuml;r dich:<br /><tt>'.nl2br($msg).'</tt>';
 
 $ts=time();
-db_query('UPDATE pcs SET la=\''.mysql_escape_string($ts).'\' WHERE id='.$pcid);
-db_query('UPDATE users SET la=\''.mysql_escape_string($ts).'\' WHERE id='.$usrid);
+db_query('UPDATE pcs SET la=\''.db_escape($ts).'\' WHERE id='.$pcid);
+db_query('UPDATE users SET la=\''.db_escape($ts).'\' WHERE id='.$usrid);
 $pc['la']=$ts;
 $usr['la']=$ts;
 
-$remote=getpc($target);
+$remote=$get->get_PC($target);
 $local=$pc;
 $remote2=$remote;
 $local2=$local;
 
 if($remote['di']!='' && $remote['dt']>time() && $trojan==1 && substr($opt,0,10)=='DEACTIVATE')
 {
-  simple_message('Auf dem Zielrechner ist bereits ein Item deaktiviert! Es k&ouml;nnen nicht gleichzeitig mehrere Items auf einem PC deaktiviert sein!<br />');
+  $gres->simple_message('Auf dem Zielrechner ist bereits ein Item deaktiviert! Es k&ouml;nnen nicht gleichzeitig mehrere Items auf einem PC deaktiviert sein!<br />');
   exit;
 }
 
@@ -471,23 +474,21 @@ $s=$remote['di']; if($s!='' && (int)$remote['dt']>time()) $remote[$s]=0;
 $s=$local['di']; if($s!='' && (int)$local['dt']>time()) $local[$s]=0;
 
 
-function getDefend($s) {
+function getDefend($x) {
   global $remote,$local,$pc,$usr,$usrid;
-  $x = eval('return '.$s.';');
   #echo "<pre>defend=$x " . eval('return "'. $s . '";') . "</pre>";
   #$x = eval('return ' . eval('return "'. $s . '";') . ';');
   #echo "<pre>defend=$x " . eval('return "'. $s . '";') . "</pre>";
   $x += mt_rand(-5, 10);
   if($remote['blocked']>time()) $x=$x*0.8;
-  if(is_norankinguser($usrid)) echo " $x ";
+  if((new gres())->is_noranKINGuser($usrid)) echo " $x ";
   return $x;
 }
-function getAttack($s) {
+function getAttack($x) {
   global $remote,$local,$pc,$usr,$usrid;
-  $x = eval('return '.$s.';');
   $x += mt_rand(-10, 10);
   #echo "<pre>attack=$x " . eval('return "'. $s . '";') . "</pre>";
-  if(is_norankinguser($usrid)) echo " $x ";
+  if((new gres())->is_noranKINGuser($usrid)) echo " $x ";
   return $x;
 }
 
@@ -496,16 +497,16 @@ function getsuccess($attack,$defend,$margin=50) {
   $noticed=0;
   $success=0;
   mt_srand();
-  if($attack<$defend) { # Angriff schwächer
-    if($attack+$margin<$defend) { # Angriff viel schwächer
+  if($attack<$defend) { # Angriff schwÃ¤cher
+    if($attack+$margin<$defend) { # Angriff viel schwÃ¤cher
       $success=0;  $noticed=1;
-    } else { # kein großer Unterschied
+    } else { # kein groÃŸer Unterschied
       $success=mt_rand(0,1);  $noticed=1;
     }
-  } else { # Angriff stärker
-    if($attack-$margin>$defend) { # Angriff viel stärker
+  } else { # Angriff stÃ¤rker
+    if($attack-$margin>$defend) { # Angriff viel stÃ¤rker
       $success=1;  $noticed=0;
-    } else { # kein großer Unterschied
+    } else { # kein groÃŸer Unterschied
       $success=1;  $noticed=1;
     }
   }
@@ -520,15 +521,15 @@ function getsuccess($attack,$defend,$margin=50) {
 
 if($scan==1) { // ------------ SCAN ------------
 
-  $defend = getDefend('($remote[ids] + $remote[fw]) * 10');
-  $attack = getAttack('$local[ips] * 20 + $local[mk]');
+  $defend = getDefend(((float)$remote['ids'] + (float)$remote['fw']) * 10);
+  $attack = getAttack((float)$local['ips'] * 20 + (float)$local['mk']);
   
   $success = (int)(bool)($attack > $defend);
   $noticed = (int)(!(bool)($defend + 50 < $attack));
   
   #echo 'Attack = '.$attack.' (IPS='.$local['ips'].' / MK='.$local['mk'].')<br />Defend =  '.$defend.' (IDS='.$remote['ids'].' / FW='.$remote['fw'].')<br /><br />Success = '.$success.'<br />Noticed =  '.$noticed;
   if($success != 0) $usr['newmail']+=1;
-  createlayout_top('HackTheNet - Operation Center');
+  $layout->createlayout_top('HackTheNet - Operation Center');
   if($success != 0) $usr['newmail']-=1;
   echo '<div class="content" id="attacks">';
   echo '<h2>Operation Center</h2>';
@@ -538,34 +539,34 @@ if($scan==1) { // ------------ SCAN ------------
   if($success==0) {
     echo '<span style="color:red;"><b>Der Angriff wurde abgewehrt!</b></span><br />';
     if($noticed==0) { echo 'Du hattest aber Gl&uuml;ck und wurdest nicht erkannt!';
-    addsysmsg($remote['owner'],'Auf deinen Rechner 10.47.'.$remote['ip'].' ('.$remote['name'].') wurde ein Spionage-Angriff ver&uuml;bt!<br />Er wurde abgeblockt!<br />Der Feind konnte nicht identifiziert werden!'.$msg); 
+    $ingame->AddSysMsg($remote['owner'],'Auf deinen Rechner 10.47.'.$remote['ip'].' ('.$remote['name'].') wurde ein Spionage-Angriff ver&uuml;bt!<br />Er wurde abgeblockt!<br />Der Feind konnte nicht identifiziert werden!'.$msg); 
   } else { 
     echo 'Du konntest nicht anonym bleiben!';
-    addsysmsg($remote['owner'],'Auf deinen Rechner 10.47.'.$remote['ip'].' ('.$remote['name'].') wurde ein Spionage-Angriff ver&uuml;bt!<br />Er konnte aber abgeblockt werden!<br />Der Feind wurde als [usr='.$usrid.']'.$usr['name'].'[/usr] identifiziert.'.$msg); }
+    $ingame->AddSysMsg($remote['owner'],'Auf deinen Rechner 10.47.'.$remote['ip'].' ('.$remote['name'].') wurde ein Spionage-Angriff ver&uuml;bt!<br />Er konnte aber abgeblockt werden!<br />Der Feind wurde als [usr='.$usrid.']'.$usr['name'].'[/usr] identifiziert.'.$msg); }
   } else {
     echo '<span style="color:green;"><b>Der Angriff war erfolgreich!</b></span><br />';
     if($noticed==0) echo 'Du wurdest au&szlig;erdem nicht bemerkt!';
     else { echo 'Du konntest aber nicht anonym bleiben!';
-    addsysmsg($remote['owner'],'Auf deinen Rechner 10.47.'.$remote['ip'].' ('.$remote['name'].') wurde ein Spionage-Angriff ver&uuml;bt!<br />Er war erfolgreich!<br />Der Feind konnte als [usr='.$usrid.']'.$usr['name'].'[/usr] identifiziert werden!'.$msg); }
+    $ingame->AddSysMsg($remote['owner'],'Auf deinen Rechner 10.47.'.$remote['ip'].' ('.$remote['name'].') wurde ein Spionage-Angriff ver&uuml;bt!<br />Er war erfolgreich!<br />Der Feind konnte als [usr='.$usrid.']'.$usr['name'].'[/usr] identifiziert werden!'.$msg); }
     echo '<br /><br />Ein Bericht wurde dir als System-Nachricht zugestellt.';
-    $owner=getuser($remote[owner]);
-    addsysmsg($usrid,'<b>Spionage-Bericht von 10.47.'.$remote['ip'].'</b> Besitzer: [usr='.$owner['id'].']'.$owner['name'].'[/usr]<br />
+    $owner=$get->get_User($remote['owner']);
+    $ingame->AddSysMsg($usrid,'<b>Spionage-Bericht von 10.47.'.$remote['ip'].'</b> Besitzer: [usr='.$owner['id'].']'.$owner['name'].'[/usr]<br />
     Prozessor = '.$cpu_levels[$remote['cpu']].' Mhz,<br />Arbeitsspeicher = '.$ram_levels[$remote['ram']].' MB RAM,<br /> MoneyMarket = v'.$remote['mm'].',<br /> BucksBunker = v'.$remote['bb'].',<br />
     Firewall = v'.$remote['fw'].',<br /> Anti-Virus-Programm = v'.$remote['av'].',<br /> IDS = v'.$remote['ids'].',<br />
     IPS = v'.$remote['ips'].',<br /> Malware Kit = v'.$remote['mk'].',<br /> Trojaner = v'.$remote['trojan'].',<br /> SDK = v'.$remote['sdk'].',<br />
-    Remote Hijack = v'.$remote['rh'].',<br /> Distributed Attack = '.(int)isavailh('da',$remote)).'<br />
+    Remote Hijack = v'.$remote['rh'].',<br /> Distributed Attack = '.(int)$gres->isavailh('da',$remote)).'<br />
     Geld: '.$remote['credits'].' Credits';
   }
   echo '</p></div></div>';
-  createlayout_bottom();
+  $layout->createlayout_bottom();
 } elseif($trojan==1) {  // ------------ TROJAN ------------
 
   function deactivate($key)
   {
     global $remote,$local,$target,$local2,$remote2;
     global $msg,$success,$noticed,$usr,$usrid;
-    $defend = getDefend('($remote[av] + $remote[fw]) * 15 + $remote[ids] * 5');
-    $attack = getAttack('($local[mk] + $local[sdk]) * 15 + $local[ips] * 5');
+    $defend = getDefend(((float)$remote['av'] + (float)$remote['fw']) * 15 + (float)$remote['ids'] * 5);
+    $attack = getAttack(((float)$local['mk'] + (float)$local['sdk']) * 15 + (float)$local['ips'] * 5);
     
     $noticed = (int)(bool)($remote['ids'] * 1.1 >= $local['ips'] * 0.9);
     $success = (int)(bool)($attack > $defend);
@@ -573,7 +574,7 @@ if($scan==1) { // ------------ SCAN ------------
     if($success == 1 && $noticed == 0) $t = 90;
     elseif($success == 1 && $noticed == 1) $t = 45;
 
-    createlayout_top('HackTheNet - Operation Center');
+    (new layout())->createlayout_top('HackTheNet - Operation Center');
     echo '<div class="content" id="attacks">';
     echo '<h2>Operation Center</h2>';
     echo '<div id="attacks-attack4">';
@@ -582,15 +583,15 @@ if($scan==1) { // ------------ SCAN ------------
     if($success==1)
     {
       $t=time()+$t*60;
-      echo '<span style="color:green;font-weight:bold;">Angriff erfolgreich! '.idtoname($key).' blockiert bis '.nicetime($t).'!</span><br />';
-      $s='Auf deinen PC 10.47.'.$remote['ip'].' ('.$remote['name'].') wurde ein erfolgreicher Angriff ver&uuml;bt: '.idtoname($key).' ist blockiert bis '.nicetime($t).'!<br />';
+      echo '<span style="color:green;font-weight:bold;">Angriff erfolgreich! '.(new ingame())->IDToName($key).' blockiert bis '.(new gres())->NiceTime($t).'!</span><br />';
+      $s='Auf deinen PC 10.47.'.$remote['ip'].' ('.$remote['name'].') wurde ein erfolgreicher Angriff ver&uuml;bt: '.(new ingame())->IDToName($key).' ist blockiert bis '.(new gres())->NiceTime($t).'!<br />';
       #$remote2[di]=$key; $remote2[dt]=$t;
-      db_query('UPDATE pcs SET di=\''.mysql_escape_string($key).'\', dt=\''.mysql_escape_string($t).'\' WHERE id='.mysql_escape_string($remote['id']).';');
+      db_query('UPDATE pcs SET di=\''.db_escape($key).'\', dt=\''.db_escape($t).'\' WHERE id='.db_escape($remote['id']).';');
     }
     else
     {
       echo '<span style="color:red;font-weight:bold;">Angriff abgewehrt!</span><br />';
-      $s='Es wurde versucht '.idtoname($key).' auf deinem PC 10.47.'.$remote['ip'].' ('.$remote['name'].') zu blockieren. Der Angriff konnte aber abgeblockt werden!<br />';
+      $s='Es wurde versucht '.(new ingame())->IDToName($key).' auf deinem PC 10.47.'.$remote['ip'].' ('.$remote['name'].') zu blockieren. Der Angriff konnte aber abgeblockt werden!<br />';
     }
 
     if($noticed == 1)
@@ -601,20 +602,20 @@ if($scan==1) { // ------------ SCAN ------------
       echo '<br />Du konntest anonym bleiben!';
       $s.='Der Angreifer konnte leider nicht identifiziert werden!';
     }
-    addsysmsg($remote['owner'],$s.$msg);
+    (new ingame())->AddSysMsg($remote['owner'],$s.$msg);
     echo '</p></div></div>';
-    createlayout_bottom();
+    (new layout())->createlayout_bottom();
 
   }
   switch($opt) {
     case 'DEFACEMENT': // ------------ DEFACEMENT ------------
-        $defend = getDefend('($remote[fw] + $remote[av]) * 12');
-        $attack = getAttack('$local[ips] * 12 + $local[sdk] * 18');
+        $defend = getDefend(((float)$remote['fw'] + (float)$remote['av']) * 12);
+        $attack = getAttack((float)$local['ips'] * 12 + (float)$local['sdk'] * 18);
         
         $noticed = (int)(bool)($remote['ids'] >= $local['ips']);
         $success = (int)(bool)($attack > $defend);
 
-    createlayout_top('HackTheNet - Operation Center');
+    $layout->createlayout_top('HackTheNet - Operation Center');
     echo '<div class="content" id="attacks">';
     echo '<h2>Operation Center</h2>';
     echo '<div id="attacks-attack4">';
@@ -622,9 +623,9 @@ if($scan==1) { // ------------ SCAN ------------
     echo '<p>';
         if($success == 1)
         {
-          $code = random_string(10);
-          file_put($DATADIR.'/tmp/defacement_'.$code.'.txt',$remote['owner']);
-          $u=getuser($remote['owner']);
+          $code = $gres->random_string(10);
+          $get->put_file($DATADIR.'/tmp/defacement_'.$code.'.txt',$remote['owner']);
+          $u=$get->get_User($remote['owner']);
           $text=htmlspecialchars($u['text']);
           echo '<span style="color:green;"><b>Angriff erfolgreich!</b></span>
 <b>Du kannst jetzt die Beschreibung &auml;ndern:</b>
@@ -633,15 +634,15 @@ if($scan==1) { // ------------ SCAN ------------
 <br /><input type=submit value="Speichern">
 </form>';
           if($noticed==1) { echo 'Du wurdest bemerkt und erkannt!';
-          addsysmsg($remote['owner'],'Auf dich wurde ein erfolgreicher Defacement-Angriff ver&uuml;bt!<br />Der Feind konnte als [usr='.$usrid.']'.$usr['name'].'[/usr] identifiziert werden!'.$msg);
+          $ingame->AddSysMsg($remote['owner'],'Auf dich wurde ein erfolgreicher Defacement-Angriff ver&uuml;bt!<br />Der Feind konnte als [usr='.$usrid.']'.$usr['name'].'[/usr] identifiziert werden!'.$msg);
           } else {
             echo 'Du wurdest bemerkt, aber nicht erkannt!';
-            addsysmsg($remote['owner'],'Auf dich wurde ein erfolgreicher Defacement-Angriff ver&uuml;bt!<br />Der Feind konnte nicht identifiziert werden!'.$msg);
+            $ingame->AddSysMsg($remote['owner'],'Auf dich wurde ein erfolgreicher Defacement-Angriff ver&uuml;bt!<br />Der Feind konnte nicht identifiziert werden!'.$msg);
           }
         } else {
           echo '<span style="color:red;font-weight:bold;"><b>Der Angriff war NICHT erfolgreich!</b></span><br />';
           if($noticed==1) {
-            addsysmsg($remote['owner'],'Es wurde erfolglos versucht, dich mit einem Defacement-Angriff zu schm&auml;hen!<br />Der Feind konnte als [usr='.$usrid.']'.$usr['name'].'[/usr] identifiziert werden!'.$msg);
+            $ingame->AddSysMsg($remote['owner'],'Es wurde erfolglos versucht, dich mit einem Defacement-Angriff zu schm&auml;hen!<br />Der Feind konnte als [usr='.$usrid.']'.$usr['name'].'[/usr] identifiziert werden!'.$msg);
             echo 'Du wurdest bemerkt und erkannt!';
           } else {
             echo 'Du wurdest nicht bemerkt!';
@@ -649,13 +650,13 @@ if($scan==1) { // ------------ SCAN ------------
         }
 
         echo '</p></div></div>';
-        createlayout_bottom();
+        $layout->createlayout_bottom();
 
         break;
     case 'TRANSFER': // ------------ TRANSFER ------------
-      $defend = getDefend('($remote[av] + $remote[fw]) * 19 + $remote[ids] * 3');
-      #$defend = getDefend('($av + $fw) * 30 + $ids * 5');
-      $attack = getAttack('($local[mk] + $local[sdk]) * 22 + $local[ram] * 5');
+      $defend = getDefend(((float)$remote['av'] + (float)$remote['fw']) * 19 + (float)$remote['ids'] * 3);
+      #$defend = getDefend(($av + $fw) * 30 + $ids * 5);
+      $attack = getAttack(((float)$local['mk'] + (float)$local['sdk']) * 22 + (float)$local['ram'] * 5);
       
       $noticed = (int)(bool)($remote['ids'] * 1.2 >= $local['ips'] * 0.8);
       $success = (int)(bool)($attack > $defend + 5);
@@ -664,16 +665,16 @@ if($scan==1) { // ------------ SCAN ------------
 
       # Geld updaten:
       if($remote2['lmupd']+60<=time()) {
-        $plus=(int)round(get_gdph($remote2)*((time()-$remote2['lmupd'])/3600),0);
+        $plus=(int)round($get->get_gdph($remote2)*((time()-$remote2['lmupd'])/3600),0);
         $remote2['credits']+=$plus;
         $remote2['lmupd']=time();
-        $max=getmaxbb($remote2);
+        $max=$get->get_maxbb($remote2);
         if($remote2['credits']>$max) $remote2['credits']=$max;
-        db_query('UPDATE pcs SET lmupd=\''.mysql_escape_string($remote2[lmupd]).'\', credits=\''.mysql_escape_string($remote2['credits']).'\' WHERE id='.mysql_escape_string($remote2['id']).';');
+        db_query('UPDATE pcs SET lmupd=\''.db_escape($remote2['lmupd']).'\', credits=\''.db_escape($remote2['credits']).'\' WHERE id='.db_escape($remote2['id']).';');
         $remote['credits']=$remote2['credits'];
       }
 
-    createlayout_top('HackTheNet - Operation Center');
+    $layout->createlayout_top('HackTheNet - Operation Center');
     echo '<div class="content" id="attacks">';
     echo '<h2>Operation Center</h2>';
     echo '<div id="attacks-attack4">';
@@ -683,22 +684,22 @@ if($scan==1) { // ------------ SCAN ------------
         if($noticed==1) $quo=6; else $quo=4;
         $credits=floor($remote['credits']/$quo);
         $payload = $credits;
-        if(getmaxbb($local)<$local['credits']+$credits) {
-          $credits=getmaxbb($local)-$local['credits'];
+        if($get->get_maxbb($local)<$local['credits']+$credits) {
+          $credits=$get->get_maxbb($local)-$local['credits'];
           if($credits==0) { echo 'Dein BucksBunker ist voll! Es kann nichts geklaut werden!';
-            echo '</p></div></div>'; createlayout_bottom(); exit; }
+            echo '</p></div></div>'; $layout->createlayout_bottom(); exit; }
         }
         $remote2['credits']-=$credits;
         $local['credits']+=$credits;
         if($local['credits']>0 && $remote2['credits']>0) {
-          db_query('UPDATE pcs SET credits=\''.mysql_escape_string($remote2['credits']).'\' WHERE id='.mysql_escape_string($remote2['id']).';');
-          db_query('UPDATE pcs SET credits=\''.mysql_escape_string($local['credits']).'\' WHERE id='.mysql_escape_string($local['id']).';');
+          db_query('UPDATE pcs SET credits=\''.db_escape($remote2['credits']).'\' WHERE id='.db_escape($remote2['id']).';');
+          db_query('UPDATE pcs SET credits=\''.db_escape($local['credits']).'\' WHERE id='.db_escape($local['id']).';');
         }
         echo '<span style="color:green;"><b>Der Angriff war erfolgreich! Du hast '.$credits.' Credits geklaut!</b></span><br /><br />';
         $s='Von deinem Rechner 10.47.'.$remote['ip'].' ('.$remote['name'].') wurden '.$credits.' Credits geklaut!<br />';
       } else {
         echo '<span style="color:red;"><b>Der Angriff war NICHT erfolgreich!</b></span><br /><br />';
-        $s='Es wurde erfolglos versucht, Geld von deinem Rechner 10.47.'.mysql_escape_string($remote['ip']).' ('.mysql_escape_string($remote['name']).') zu klauen!<br />';
+        $s='Es wurde erfolglos versucht, Geld von deinem Rechner 10.47.'.db_escape($remote['ip']).' ('.db_escape($remote['name']).') zu klauen!<br />';
       }
 
       if($noticed == 1)
@@ -711,9 +712,9 @@ if($scan==1) { // ------------ SCAN ------------
         echo 'Du konntest anonym bleiben!';
         $s .= 'Der Angreifer konnte leider nicht identifiziert werden!';
       }
-      addsysmsg($remote[owner],$s.$msg);
+      $ingame->AddSysMsg($remote['owner'],$s.$msg);
       echo '</p></div></div>';
-      createlayout_bottom();
+      $layout->createlayout_bottom();
       break;
     case 'DEACTIVATE FIREWALL': // ------------ DEACTIVATE FIREWALL ------------
       deactivate('fw'); break;
@@ -722,7 +723,7 @@ if($scan==1) { // ------------ SCAN ------------
     case 'DEACTIVATE IDS': // ------------ DEACTIVATE IDS ------------
       deactivate('ids'); break;
     default:
-    no_('bet1');
+    $gres->no_('bet1');
   }
 } elseif($smash==1)
 {
@@ -731,20 +732,20 @@ if($scan==1) { // ------------ SCAN ------------
     global $remote,$local,$target,$local2,$remote2;
     global $cpu_levels,$ram_levels,$msg,$success,$noticed,$usr,$usrid;
     
-    $defend = getDefend('($remote[av] + $remote[fw]) * 20');
-    $attack = getAttack('($local[sdk] * 2 + $local[mk]) * 19');
+    $defend = getDefend(((float)$remote['av'] + (float)$remote['fw']) * 20);
+    $attack = getAttack(((float)$local['sdk'] * 2 + (float)$local['mk']) * 19);
   
     $noticed = (int)(bool)($remote['ids'] * 1.4 >= $local['ips'] * 0.7);
     $success = (int)(bool)($attack > $defend + mt_rand(20, 40));
     
-    createlayout_top('HackTheNet - Operation Center');
+    (new layout())->createlayout_top('HackTheNet - Operation Center');
     echo '<div class="content" id="attacks">';
     echo '<h2>Operation Center</h2>';
     echo '<div id="attacks-attack4">';
     echo '<h3>Remote Smash</h3>';
     echo '<p>';
     #echo '<tt>defend = '.$defend.' :: attack = '.$attack.'<br></tt>';
-    $s='Auf deinen PC 10.47.'.mysql_escape_string($remote['ip']).' ('.mysql_escape_string($remote['name']).') wurde ein SMASH-Angriff ver&uuml;bt! ';
+    $s='Auf deinen PC 10.47.'.db_escape($remote['ip']).' ('.db_escape($remote['name']).') wurde ein SMASH-Angriff ver&uuml;bt! ';
     if($success == 1)
     {
       $min=0;
@@ -753,7 +754,7 @@ if($scan==1) { // ------------ SCAN ------------
       else
       {
         if($key=='cpu') {
-          if($cpu_levels[$remote[cpu]]>$cpu_levels[0]) $newval=getlastcpulevel($remote['cpu']);
+          if($cpu_levels[$remote['cpu']]>$cpu_levels[0]) $newval=(new get())->get_lastcpulevel($remote['cpu']);
           else $min=1;
         } else {
           if($remote[$key]>1) $newval=($remote[$key]-0.5);
@@ -762,7 +763,7 @@ if($scan==1) { // ------------ SCAN ------------
       }
       echo '<span style="color:green;font-weight:bold;">Angriff erfolgreich! ';
       if($min==1) {
-        $xs=idtoname($key).' konnte aber nicht weiter zerst&ouml;rt werden, da das niedriegste Level schon erreicht wurde!';
+        $xs=(new ingame())->IDToName($key).' konnte aber nicht weiter zerst&ouml;rt werden, da das niedriegste Level schon erreicht wurde!';
         echo $xs.'</span><br />';
         $s.=$xs.'<br />';
       } else {
@@ -770,11 +771,11 @@ if($scan==1) { // ------------ SCAN ------------
         {
           $remote2[$key]=$newval;
         }
-        savepc($target,$remote2);
+        (new ingame())->SavePC($target,$remote2);
         
-        if($key=='cpu') $newval=$cpu_levels[$newval]; // nur für Meldung!
-        $s.=idtoname($key).' wurde zerst&ouml;rt auf '.$newval.'!<br />';
-        echo idtoname($key).' zerst&ouml;rt auf '.$newval.'!</span><br />';
+        if($key=='cpu') $newval=$cpu_levels[$newval]; // nur fÃ¼r Meldung!
+        $s.=(new ingame())->IDToName($key).' wurde zerst&ouml;rt auf '.$newval.'!<br />';
+        echo (new ingame())->IDToName($key).' zerst&ouml;rt auf '.$newval.'!</span><br />';
       }
 
     } else {
@@ -789,21 +790,21 @@ if($scan==1) { // ------------ SCAN ------------
       echo '<br />Du konntest anonym bleiben!';
       $s.='Der Angreifer konnte leider nicht identifiziert werden!';
     }
-    addsysmsg($remote['owner'],$s.$msg);
+    (new ingame())->AddSysMsg($remote['owner'],$s.$msg);
     echo '</p></div></div>';
-    createlayout_bottom();
+    (new layout())->createlayout_bottom();
   }
   switch($opt) {
     case 'CPU': smash('cpu'); break; // ------------ SMASH CPU ------------
     case 'FIREWALL': smash('fw'); break;  // ------------ SMASH FIREWALL ------------
     case 'SDK': smash('sdk'); break;  // ------------ SMASH SDK ------------
     default:
-    no_('bes1');
+    $gres->no_('bes1');
   }
 } elseif($block==1) {  // ------------ REMOTE BLOCK ------------
 
-  $defend = getDefend('$remote[ids] * 5 + $remote[av] * 10');
-  $attack = getAttack('$local[sdk] * 11 + $local[mk] * 11');
+  $defend = getDefend((float)$remote['ids'] * 5 + (float)$remote['av'] * 10);
+  $attack = getAttack((float)$local['sdk'] * 11 + (float)$local['mk'] * 11);
   
   $noticed = (int)(bool)($remote['ids'] * 1.6 >= $local['ips'] * 0.5);
   $success = (int)(bool)($attack > $defend);
@@ -812,7 +813,7 @@ if($scan==1) { // ------------ SCAN ------------
   if($success == 1 && $noticed == 0)  $t = 180;
   elseif($success == 1 && $noticed == 1) $t = 60;
 
-    createlayout_top('HackTheNet - Operation Center');
+    $layout->createlayout_top('HackTheNet - Operation Center');
     echo '<div class="content" id="attacks">';
     echo '<h2>Operation Center</h2>';
     echo '<div id="attacks-attack4">';
@@ -821,10 +822,10 @@ if($scan==1) { // ------------ SCAN ------------
   if($success==1)
   {
     $ts=time()+$t*60;
-    $s='Dein Computer 10.47.'.$remote['ip'].' ('.$remote['name'].') wurde bis '.nicetime($ts).' durch einen feindlichen Angriff blockiert!<br />';
-    echo '<span style="color:green;font-weight:bold;">Angriff erfolgreich!</span><br />Der feindliche PC ist blockiert bis '.nicetime($ts).'<br /><br />';
+    $s='Dein Computer 10.47.'.$remote['ip'].' ('.$remote['name'].') wurde bis '.$gres->NiceTime($ts).' durch einen feindlichen Angriff blockiert!<br />';
+    echo '<span style="color:green;font-weight:bold;">Angriff erfolgreich!</span><br />Der feindliche PC ist blockiert bis '.$gres->NiceTime($ts).'<br /><br />';
     $remote2['blocked']=$ts;
-    savepc($target,$remote2);
+    $ingame->SavePC($target,$remote2);
   }
   else
   {
@@ -841,9 +842,9 @@ if($scan==1) { // ------------ SCAN ------------
     $s.='Der Angreifer konnte leider nicht identifiziert werden!';
     echo 'Du konntest anonym bleiben!<br />';
   }
-  addsysmsg($remote['owner'],$s.$msg);
+  $ingame->AddSysMsg($remote['owner'],$s.$msg);
   echo '</p></div></div>';
-  createlayout_bottom();
+  $layout->createlayout_bottom();
 
 } elseif($hijack == 1) {  // ------------ REMOTE HIJACK ------------
   $ts=time();
@@ -853,8 +854,8 @@ if($scan==1) { // ------------ SCAN ------------
   db_query('UPDATE pcs SET lrh=\''.$ts.'\' WHERE id='.$pc['id'].';');
   
   
-  $defend = getDefend('$remote[av] * 2 + $remote[fw] * 2 + $remote[ids] + $remote[cpu] + $remote[ram]');
-  $attack = getAttack('$local[rh] * 2 + $local[sdk] * 1.5 + $local[mk] * 1.5 + $local[ips] + $local[cpu] / 1.8 + $local[ram] / 1.8');
+  $defend = getDefend((float)$remote['av'] * 2 + (float)$remote['fw'] * 2 + (float)$remote['ids'] + (float)$remote['cpu'] + (float)$remote['ram']);
+  $attack = getAttack((float)$local['rh'] * 2 + (float)$local['sdk'] * 1.5 + (float)$local['mk'] * 1.5 + (float)$local['ips'] + (float)$local['cpu'] / 1.8 + (float)$local['ram'] / 1.8);
   
   $noticed = (int)(bool)(($remote['ids'] * 1.2 >= $local['ips'] * 0.8) && ($local['rh'] * 1.2 >= $remote['fw'] * 0.8));
   $success = (int)(bool)($attack > $defend + 10);
@@ -863,7 +864,7 @@ if($scan==1) { // ------------ SCAN ------------
   if(mt_rand(0, $outof) < 6) { $success = 0; $noticed = 1; }
   #echo 'defend = '.$defend.'<br>attack = '.$attack;
   #exit;
-    createlayout_top('HackTheNet - Operation Center');
+    $layout->createlayout_top('HackTheNet - Operation Center');
     echo '<div class="content" id="attacks">';
     echo '<h2>Operation Center</h2>';
     echo '<div id="attacks-attack4">';
@@ -875,49 +876,49 @@ if($scan==1) { // ------------ SCAN ------------
     $s='Es wurde versucht, deinen PC 10.47.'.$remote['ip'].' ('.$remote['name'].') zu &uuml;bernehmen! Der Angriff schlug fehl!<br />';
     if($noticed==1) { $s.='Der Angreifer konnte als [usr='.$usrid.']'.$usr['name'].'[/usr] identifiziert werden!';
     } else { $s.='Der Angreifer konnte anonym bleiben!'; }
-    addsysmsg($remote[owner],$s.$msg);
+    $ingame->AddSysMsg($remote['owner'],$s.$msg);
 
   } else {
     echo '<span style="color:green;font-weight:bold;">Du hast den feindlichen PC &uuml;bernommen!</span><br />';
 
-    $rem_own=getuser($remote2[owner]);
+    $rem_own=$get->get_User($remote2['owner']);
     if($rem_own!=false) {
-      $rem_own_pc_cnt=(int)@mysql_num_rows(db_query('SELECT id FROM pcs WHERE owner='.$rem_own['id'].' AND id<>'.$remote2['id'].';'));
-      #echo mysql_error();
+      $rem_own_pc_cnt=(int)@db_num_rows(db_query('SELECT id FROM pcs WHERE owner='.$rem_own['id'].' AND id<>'.$remote2['id'].';'));
+      #echo db_error();
       if($rem_own_pc_cnt==0) {
         $i=0;
         $s=time();
         do {
           if(time()-$s<5) $i=mt_rand(47,103); elseif($i<103) $i++; else $i=47;
-          $r=getcountry('subnet',$i);
+          $r=$get->get_Country('subnet',$i);
           if($r!==false) {
-            $r=addpc($r['subnet'],$remote['owner'],false);
+            $r=$gres->addpc($r['subnet'],$remote['owner'],false);
           }
         } while($r===false);
       }
-      saveuser($remote['owner'],$rem_own);
+      $ingame->SaveUser($remote['owner'],$rem_own);
       $s='Dein PC 10.47.'.$remote['ip'].' ('.$remote['name'].') wurde von einem feindlichen User &uuml;bernommen!<br />';
       if($noticed==1) { $s.='Der Angreifer konnte als [usr='.$usrid.']'.$usr['name'].'[/usr] identifiziert werden!';
       } else { $s.='Der Angreifer konnte anonym bleiben!'; }
-      addsysmsg($remote['owner'],$s.$msg);
+      $ingame->AddSysMsg($remote['owner'],$s.$msg);
     }
 
-    # WICHTIG!! Im folgenden die Reihenfolge beachten!! Falsche RF kann TÖDLICH sein!!
+    # WICHTIG!! Im folgenden die Reihenfolge beachten!! Falsche RF kann TÃ–DLICH sein!!
     $remote=$remote2;
     $local=$local2;
-    $c=mysql_fetch_assoc(db_query('SELECT code FROM clusters WHERE id=\''.$usr['cluster'].'\';'));
+    $c=db_fetch_assoc(db_query('SELECT code FROM clusters WHERE id=\''.$usr['cluster'].'\';'));
     $remote['owner']=$usrid;
     $remote['owner_name']=$usr['name'];
     $remote['owner_points']=$usr['points'];
     $remote['owner_cluster']=$usr['cluster'];
     $remote['owner_cluster_code']=$c['code'];
-    savepc($remote['id'],$remote);
-    saveuserdata();
-    write_pc_list($usrid);
-    if($rem_own!=false) write_pc_list($rem_own['id']);
+    $ingame->SavePC($remote['id'],$remote);
+    $ingame->SaveUserData();
+    $ingame->write_pc_list($usrid);
+    if($rem_own!=false) $ingame->write_pc_list($rem_own['id']);
   }
   db_query('UPDATE pcs SET lrh=\''.time().'\' WHERE id='.$pc['id'].';');
-  echo mysql_error();
+  echo db_error();
 
   if($noticed==1) {
     echo '<br />Du wurdest erkannt!';
@@ -925,9 +926,9 @@ if($scan==1) { // ------------ SCAN ------------
     echo '<br />Du konntest anonym bleiben!';
   }
   echo '</p></div></div>';
-  createlayout_bottom();
+  $layout->createlayout_bottom();
 
-} else { no_('be2'); exit; }
+} else { $gres->no_('be2'); exit; }
 
 function addtoattacklist() {
   global $usr,$usrid,$pc,$pcid,$remote2,$success,$noticed,$opt,$scan,$trojan,$smash;
@@ -938,10 +939,10 @@ function addtoattacklist() {
   $opt=strtolower($opt);
 
   $ts=time();
-  $rem_own=getuser($remote2[owner]);
-  $sql='INSERT INTO attacks VALUES(0, '.$pcid.', '.$usrid.', '.(int)$usr['cluster'].', '.(int)$remote2['id'].', '.(int)$rem_own['id'].', '.(int)$rem_own['cluster'].', \''.mysql_escape_string($t).'\', \''.mysql_escape_string($opt).'\', \''.mysql_escape_string($success).'\', \''.mysql_escape_string($noticed).'\', \''.mysql_escape_string($ts).'\', \''.$payload.'\');';
+  $rem_own=(new get())->get_User($remote2['owner']);
+  $sql='INSERT INTO attacks VALUES(0, '.$pcid.', '.$usrid.', '.(int)$usr['cluster'].', '.(int)$remote2['id'].', '.(int)$rem_own['id'].', '.(int)$rem_own['cluster'].', \''.db_escape($t).'\', \''.db_escape($opt).'\', \''.db_escape($success).'\', \''.db_escape($noticed).'\', \''.db_escape($ts).'\', \''.$payload.'\');';
   db_query($sql);
-  $cluster=getcluster($usr['cluster']);
+  $cluster=(new get())->get_Cluster($usr['cluster']);
   if($cluster!==false) {
     $acnt=(int)$cluster['srate_total_cnt'];
     $scnt=(int)$cluster['srate_success_cnt'];
@@ -961,14 +962,14 @@ addtoattacklist();
 break;
 
 case 'chtext':
-$fn=$DATADIR.'/tmp/defacement_'.$_REQUEST['code'].'.txt';
-$i=@file_get($fn);
-$u=getuser($i);
+$fn=$DATADIR.'/tmp/defacement_'.($_REQUEST['code'] ?? '').'.txt';
+$i=@$get->get_file($fn);
+$u=$get->get_User($i);
 @unlink($fn);
 if($u['name'] != '') {
-  $s=$_POST['text'];
+  $s=($_POST['text'] ?? '');
   if(strlen($s)>1024) $s=substr($s,0,1024);
-  db_query('UPDATE users SET infotext=\''.mysql_escape_string($s).'\' WHERE id='.mysql_escape_string($u['id']));
+  db_query('UPDATE users SET infotext=\''.db_escape($s).'\' WHERE id='.db_escape($u['id']));
   header('Location: user.php?a=info&user='.$i.'&sid='.$sid);
 }
 break;

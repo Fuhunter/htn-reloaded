@@ -1,13 +1,16 @@
 <?php
 session_start();
 /**
- * Adressbuch-Verwaltung für Extended Account
+ * Adressbuch-Verwaltung fÃ¼r Extended Account
  **/
 
 
 define('IN_HTN', 1);
 $FILE_REQUIRES_PC = false;
 include ('ingame.php');
+
+// Variablen, die nur in einzelnen Zweigen gesetzt werden
+$xxx = '';
 
 $gres = new gres();
 $abook = new abook();
@@ -19,15 +22,15 @@ if ($usr['bigacc'] != 'yes')
     exit;
 }
 
-$action = $_REQUEST['page'];
+$action = ($_REQUEST['page'] ?? '');
 if ($action == '')
-    $action = $_REQUEST['mode'];
+    $action = ($_REQUEST['mode'] ?? '');
 if ($action == '')
-    $action = $_REQUEST['action'];
+    $action = ($_REQUEST['action'] ?? '');
 if ($action == '')
-    $action = $_REQUEST['a'];
+    $action = ($_REQUEST['a'] ?? '');
 if ($action == '')
-    $action = $_REQUEST['m'];
+    $action = ($_REQUEST['m'] ?? '');
 
 switch ($action)
 {
@@ -60,14 +63,14 @@ switch ($action)
         break;
 
     case 'add': //------------------------- ADD -------------------------------
-        $ix = (int)$_REQUEST['user'];
+        $ix = (int)($_REQUEST['user'] ?? '');
         if ($ix == 0)
-            $u = $get->get_user($_REQUEST['user'], 'name');
+            $u = $get->get_user(($_REQUEST['user'] ?? ''), 'name');
         else
             $u = $get->get_user($ix);
         if ($u !== false)
         {
-            $g = (int)$_REQUEST['group'];
+            $g = (int)($_REQUEST['group'] ?? '');
             if ($g < 1 || $g > 3)
                 $g = 1;
 
@@ -76,13 +79,13 @@ switch ($action)
 
             header('Location: abook.php?sid=' . $sid . '&m=admin&saved=1');
         } else
-            $game->simple_message('Benutzer inexistent!');
+            $gres->simple_message('Benutzer inexistent!');
         break;
 
     case 'admin': //------------------------- ADMIN -------------------------------
         $layout->createlayout_top('HackTheNet - Adressbuch');
 
-        if ($_REQUEST['saved'] == 1)
+        if (($_REQUEST['saved'] ?? '') == 1)
             $xxx = '<div class="ok"><h3>OK</h3><p>Die &Auml;nderungen wurden &uuml;bernommen!</p></div><br />' .
                 "\n";
         echo '<div id="abook-administration" class="content">
@@ -108,23 +111,23 @@ switch ($action)
 
     case 'saveadmin': //------------------------- SAVE ADMIN -------------------------------
 
-        $g = (int)$_REQUEST['group'];
+        $g = (int)($_REQUEST['group'] ?? '');
         if ($g > 3 or $g < 1)
             $g = 1;
 
         $r = $dbc->db_query('SELECT id FROM `abooks_entrys` WHERE `user`=' . $usrid .
             ' AND `group`=' . $g);
 
-        while ($entry = mysql_fetch_object($r))
+        while ($entry = db_fetch_object($r))
         {
-            if ($_POST['u' . $entry->id] == 'yes')
+            if (($_POST['u' . $entry->id] ?? '') == 'yes')
             {
                 $dbc->db_query('DELETE FROM `abooks_entrys` WHERE `user`=' . $usrid .
                     ' AND `id`=' . $entry->id . ' LIMIT 1');
-            } elseif ((int)$_POST['group' . $entry->id] != $g)
+            } elseif ((int)($_POST['group' . $entry->id] ?? '') != $g)
             {
-                $dbc->db_query('UPDATE `abooks_entrys` SET `group`=' . (int)$_REQUEST['group' .
-                    $entry->id] . ' WHERE `user`=' . $usrid . ' AND `id`=' . $entry->id . ' LIMIT 1');
+                $dbc->db_query('UPDATE `abooks_entrys` SET `group`=' . (int)($_REQUEST['group' .
+                    $entry->id] ?? '') . ' WHERE `user`=' . $usrid . ' AND `id`=' . $entry->id . ' LIMIT 1');
             }
         }
 

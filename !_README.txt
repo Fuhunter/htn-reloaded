@@ -27,7 +27,7 @@
     
       Apache-Webserver empfohlen
       
-      Wichtig für Installation:
+      Wichtig fÃ¼r Installation:
       Unter Linux:
         chmod -R 0777 data
       oder
@@ -38,54 +38,54 @@
    http://creativecommons.org/licenses/by-nc-sa/2.0/de/
    (Namensnennung-NichtKommerziell-Weitergabe unter gleichen Bedingungen 2.0 Deutschland)
    zusammengefasst auch in der Datei license_by-nc-sa_2.0_de.txt ...
-   Der vollständige Text kann hier abgerufen werden: http://creativecommons.org/licenses/by-nc-sa/2.0/de/legalcode
+   Der vollstÃ¤ndige Text kann hier abgerufen werden: http://creativecommons.org/licenses/by-nc-sa/2.0/de/legalcode
    
-   Außerdem sind Sie nicht berechtigt, den Hinweis unter "Team" oder den Link auf www.hackthenet.org zu entfernen.
+   AuÃŸerdem sind Sie nicht berechtigt, den Hinweis unter "Team" oder den Link auf www.hackthenet.org zu entfernen.
    
    Die Icons im Crystal-Stylesheet stehen unter LGPL. Details siehe lizenz.txt und
    lgpl.txt im static-Verzeichnis.
 
 2. Haftungsausschluss
-   Die Autoren dieses Quelltexts können nichts garantieren und keinerlei Verantwortung
-   für jegliche Fehler oder Schäden die durch diesen Quelltext verursacht werden, übernehmen.
-   Wir können für nichts, was Ihnen, Ihrem Computer, Ihrer Katze, Ihrem Sexleben oder irgendetwas
+   Die Autoren dieses Quelltexts kÃ¶nnen nichts garantieren und keinerlei Verantwortung
+   fÃ¼r jegliche Fehler oder SchÃ¤den die durch diesen Quelltext verursacht werden, Ã¼bernehmen.
+   Wir kÃ¶nnen fÃ¼r nichts, was Ihnen, Ihrem Computer, Ihrer Katze, Ihrem Sexleben oder irgendetwas
    anderem durch die Benutzung oder Nicht-Benutzung des Quelltextes passieren kann, Verantwortung
-   übernehmen. Sie benutzen den Quelltext zu 100% zu ihrem eigenen Risiko!
+   Ã¼bernehmen. Sie benutzen den Quelltext zu 100% zu ihrem eigenen Risiko!
    Es besteht ebenfalls kein Anspruch auf Support.
    
 3. Installation
-   Führen Sie die SQL-Befehle in der Datei DATABASE.DUMP.SQL aus (z.B. mit phpMyAdmin).
+   FÃ¼hren Sie die SQL-Befehle in der Datei DATABASE.DUMP.SQL aus (z.B. mit phpMyAdmin).
    Dadurch wird eine Datenbank htn angelegt.
-   Wenn Sie den Namen der DB nicht ändern bzw. keine neuen Datenbanken anlegen können,
+   Wenn Sie den Namen der DB nicht Ã¤ndern bzw. keine neuen Datenbanken anlegen kÃ¶nnen,
    benutzen sie die Datei DATABASE-TABLES.DUMP.SQL.TXT.
    (siehe zu diesem Thema auch config.php)
-   Jetzt können sie sich schon mit folgenden Benutzern einloggen:
+   Jetzt kÃ¶nnen sie sich schon mit folgenden Benutzern einloggen:
     Administrator
     TestUser
-   Die Passwörter für die Accounts sind jeweils ein leeres Passwortfeld. Der erste
-   Account ist im "god-mode". Er kann nicht angegriffen werden. Außerdem stehen
-   von diesem Account aus Administrator-Funktionen zur Verfügung, man kann also die Daten
-   von Spielern, PCs und Clustern einsehen und ändern.
-   Weitere Accounts können sie über die Registrieren-Funktion hinzufügen!
+   Die PasswÃ¶rter fÃ¼r die Accounts sind jeweils ein leeres Passwortfeld. Der erste
+   Account ist im "god-mode". Er kann nicht angegriffen werden. AuÃŸerdem stehen
+   von diesem Account aus Administrator-Funktionen zur VerfÃ¼gung, man kann also die Daten
+   von Spielern, PCs und Clustern einsehen und Ã¤ndern.
+   Weitere Accounts kÃ¶nnen sie Ã¼ber die Registrieren-Funktion hinzufÃ¼gen!
 
 4. Einstellungen
-   Alle Einstellungs-Möglichkeiten finden Sie in der Datei config.php, welche mit jedem Text-Editor bearbeitet
+   Alle Einstellungs-MÃ¶glichkeiten finden Sie in der Datei config.php, welche mit jedem Text-Editor bearbeitet
    werden kann.
 
 5. Wie man sich am besten zurechtfindet.
    Man nehme eine installiertes HackTheNet und klicke ein bisschen auf den Links rum.
    In der URL in der Adresszeile findet man einen Parameter, der page, a, action, m oder
-   mode heißt.
-   Dann öffne man die entspr. Datei und suche dort nach Wert dieses Parameters. Dann dürfte
-   man relativ schnell fündig werden!
+   mode heiÃŸt.
+   Dann Ã¶ffne man die entspr. Datei und suche dort nach Wert dieses Parameters. Dann dÃ¼rfte
+   man relativ schnell fÃ¼ndig werden!
 
-6  Config anpassung der Zugangsdaten für die Datenbank
+6  Config anpassung der Zugangsdaten fÃ¼r die Datenbank
    Betroffen sind die Zeillen 13 bis 22
    $db_username = 'benutzer';  benutzer hier mit dem Benutzernamen der Datenbank ersetzen
    $db_password = 'password';  password mit dem password der Datenbank ersetzen
    
 X. Enjoy
-   Trotz des schlechten Programmierstils wünschen wir allen viel Spaß mit diesem Code!
+   Trotz des schlechten Programmierstils wÃ¼nschen wir allen viel SpaÃŸ mit diesem Code!
    Das HackTheNet-Team
    
    

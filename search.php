@@ -6,11 +6,11 @@ define('IN_HTN',1);
 $FILE_REQUIRES_PC=FALSE;
 include('ingame.php');
 
-$action=$_REQUEST['page'];
-if($action=='') $action=$_REQUEST['mode'];
-if($action=='') $action=$_REQUEST['action'];
-if($action=='') $action=$_REQUEST['a'];
-if($action=='') $action=$_REQUEST['m'];
+$action=($_REQUEST['page'] ?? '');
+if($action=='') $action=($_REQUEST['mode'] ?? '');
+if($action=='') $action=($_REQUEST['action'] ?? '');
+if($action=='') $action=($_REQUEST['a'] ?? '');
+if($action=='') $action=($_REQUEST['m'] ?? '');
 
 function showform() {
 global $sid;
@@ -169,12 +169,12 @@ pan.style.display=\'block\';
 }
 </script>
 ';
-createlayout_top('HackTheNet - Suche');
+$layout->createlayout_top('HackTheNet - Suche');
 echo '<div class="content" id="search">'."\n";
 echo '<h2>Suche</h2>'."\n";
 showform();
 echo '</div>'."\n";
-createlayout_bottom();
+$layout->createlayout_bottom();
 break;
 
 

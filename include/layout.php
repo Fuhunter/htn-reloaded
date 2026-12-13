@@ -25,11 +25,11 @@ class layout
         global $usr, $javascript, $STYLESHEET, $bodytag, $stylesheets;
         global $STYLESHEET_BASEDIR, $standard_stylesheet;
         $stylesheet = $STYLESHEET;
-        if ($stylesheets[$stylesheet]['id'] == '' || $stylesheet == '')
+        if ($stylesheet == '' || !isset($stylesheets[$stylesheet]))
             $stylesheet = $standard_stylesheet;
 
         $ts = time() + 1;
-        echo '<?xml version="1.0" encoding="ISO-8859-1"?>' . "\n";
+        echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
         echo '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
   <html>
   <head>
@@ -58,7 +58,10 @@ class layout
         global $usr, $javascript, $STYLESHEET, $bodytag, $localhost, $FILE_REQUIRES_PC,
             $pc, $pcid;
         global $server, $transfer_ts, $t_limit_server;
-        if ($usr['sid'] != '')
+        $sid = '';
+        $ads = '';
+        $hw = '';
+        if (($usr['sid'] ?? '') != '')
             $sid = '&amp;sid=' . $usr['sid'];
 
         $stylesheet = $STYLESHEET;
@@ -80,7 +83,7 @@ class layout
             {
                 // INGAME ITEMS
 
-                $this->menu_entry('game.php?m=start' . $sid . '&amp;' . SID, '&Uuml;bersicht',
+                $this->menu_entry('game.php?m=start' . $sid, '&Uuml;bersicht',
                     '&Uuml;bersicht &uuml;ber alles Wichtige auf einen Blick.');
 
                 if ($usr['newmail'] > 0)
@@ -88,7 +91,7 @@ class layout
                     $hw = ($usr['newmail'] == 1 ? '' : 's');
                     $hw = 'Du hast ' . $usr['newmail'] . ' neue Message' . $hw;
                 }
-                $this->menu_entry('mail.php?m=start' . $sid . '&amp;' . SID, 'Messages',
+                $this->menu_entry('mail.php?m=start' . $sid, 'Messages',
                     'Hier kannst du Nachrichten verwalten und neue verfassen.', $hw, 'new-messages');
 
                 $numberofpcs = count(explode(',', $usr['pcs']));
@@ -146,7 +149,7 @@ class layout
                 $this->menu_entry('login.php?a=logout' . $sid, 'Log Out',
                     'Hier kannst du dich abmelden.', '<br />Account: <em>' . $usr['name'] . '</em>',
                     '', true);
-                if ($_SESSION['level'] >= 5)
+                if (($_SESSION['level'] ?? '') >= 5)
                 {
                     $this->menu_entry('admin/index.php?' . $sid, 'Administration', '');
                 }
@@ -168,6 +171,7 @@ class layout
     {
     	$gresl = new gres();
         global $starttime, $_query_cnt;
+        $time = '-';
         if ($starttime > 0)
         {
             $time = (float)$gresl->calc_time($starttime, 0, 10);
@@ -187,7 +191,7 @@ class layout
         $this->basicfooter();
     }
 
-	public function showdoc ($te='',$fn)
+	public function showdoc($te, $fn)
 	{
 		$x=' - '.$te;
   		$this->createlayout_top('HackTheNet'.$x);

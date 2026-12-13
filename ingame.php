@@ -9,14 +9,14 @@ if ( !defined('IN_HTN') )
 // Sid holen
 if(isset($_GET['sid'])) 
 {
-  $sid = $_GET['sid'];
+  $sid = ($_GET['sid'] ?? '');
 }
 else 
 {
-  $sid = $_POST['sid'];
+  $sid = ($_POST['sid'] ?? '');
 }
 
-include 'gres.php';
+require_once __DIR__ . '/gres.php';
 
 $dbc = new dbc();
 //$dbc->
@@ -38,19 +38,19 @@ header('Cache-Control: post-check=0, pre-check=0', false);
 
 if(preg_match("/^[a-z0-9]+$/i",$sid) == false || $sid == '') die('FATAL ERROR: INVALID SESSION-ID!');
 
-$server = (int)$sid{0};
+$server = (int)$sid[0];
 
 $dbc->db_select($dbc->dbname($server));
 $DATADIR = 'data/_server'.$server;
 $no_ranking_users = $no_ranking_users['server' . $server];
 $no_ranking_cluster = $no_ranking_cluster['server' . $server];
 
-$usr = $dbc->db_query('SELECT * FROM users WHERE sid=\''.mysql_escape_string($sid).'\' LIMIT 1');
-if( mysql_num_rows($usr) != 1 )
+$usr = $dbc->db_query('SELECT * FROM users WHERE sid=\''.db_escape($sid).'\' LIMIT 1');
+if( db_num_rows($usr) != 1 )
 {
   $ingame->badsession('Session-ID unbekannt!');
 }
-$usr = mysql_fetch_assoc($usr);
+$usr = db_fetch_assoc($usr);
 $pcid = $usr['sid_pc'];
 $usrid = $usr['id'];
 
@@ -60,18 +60,18 @@ $ip = ($ip['proxy'] == '' ? $ip['ip'] : $ip['ip'] . ' over ' . $ip['proxy']);
 if($usr['sid_ip'] != $ip && $usr['sid_ip'] != 'noip') 
 {
   /* falsche IP-Adresse */
-  $ingame->badsession('Deine IP ist nicht dieser Session-ID zugeordnet!<br />Aktiviere die Option "IP-‹berpr¸fung deaktivieren" beim Login.');
+  $ingame->badsession('Deine IP ist nicht dieser Session-ID zugeordnet!<br />Aktiviere die Option "IP-√úberpr√ºfung deaktivieren" beim Login.');
 }
 
 if( $usr['locked'] == 'yes' && ($usr['locked_till'] > time() || $usr['locked_till'] == 0) )
 {
-  $ingame->badsession('Neu einloggen, du bˆser Vogel!');
+  $ingame->badsession('Neu einloggen, du b√∂ser Vogel!');
 }
 
 if($usr['login_time'] < time() - 5 * 3600 || $usr['sid_lastcall'] < time() - 3600)
 {
   $dbc->db_query('UPDATE `users` SET `sid`=\'\' WHERE `id`=' . $usr['id'] . ' LIMIT 1');
-  $ingame->badsession('Maximale Session-Dauer oder Inaktivit‰ts-Zeit ¸berschritten!');
+  $ingame->badsession('Maximale Session-Dauer oder Inaktivit√§ts-Zeit √ºberschritten!');
 }
 
 if($usr['last_verified'] + 3600 < time() && $enable_visual_confirmation)
@@ -79,15 +79,15 @@ if($usr['last_verified'] + 3600 < time() && $enable_visual_confirmation)
   $ix = mt_rand(1, 1000);
   $dbc->db_query('UPDATE `users` SET `verifyimg`=' . $ix . ' WHERE `id`=' . $usr['id'] . ' LIMIT 1');
   
-  $layout->createlayout_top('Session best‰tigen!');
-  echo '<div class="content"><h2>Session best‰tigen</h2>
+  $layout->createlayout_top('Session best√§tigen!');
+  echo '<div class="content"><h2>Session best√§tigen</h2>
   <div id="confirm-session">
-  <h3>Bitte die Session best‰tigen</h3>
-  <p><strong>Um das Spiel vor Bots zu sch¸tzen, muss jeder Spieler einmal pro Stunde seine Anwesenheit/Menschlichkeit
-  best‰tigen!</strong><br />Tippen Sie die Zahlen/Buchstaben von links einfach rechts nochmal ein und klicken Sie dann auf OK.</p>
+  <h3>Bitte die Session best√§tigen</h3>
+  <p><strong>Um das Spiel vor Bots zu sch√ºtzen, muss jeder Spieler einmal pro Stunde seine Anwesenheit/Menschlichkeit
+  best√§tigen!</strong><br />Tippen Sie die Zahlen/Buchstaben von links einfach rechts nochmal ein und klicken Sie dann auf OK.</p>
   <form action="verify.php?a=submit&amp;sid='.$sid.'" method="post">
   <table>
-  <tr><th><img src="verify.php?a=image&amp;sid='.$sid.'&amp;rnd='.random_string(3).'" width="100" height="50" /></th>
+  <tr><th><img src="verify.php?a=image&amp;sid='.$sid.'&amp;rnd='.$gres->random_string(3).'" width="100" height="50" /></th>
   <td>Einmal abtippen!<br />
   <input type="text" maxlength="3" size="10" name="chars" /></td></tr>
   <tr><th colspan="2" style="text-align:right;"><input type="submit" value="  OK  " /></th></tr>
@@ -105,7 +105,7 @@ if($usr['sid_lastcall'] < time() - 60)
 
 if($FILE_REQUIRES_PC == true) 
 {
-  $pc=@mysql_fetch_assoc($dbc->db_query('SELECT * FROM pcs WHERE id=\''.$pcid.'\' LIMIT 1'));
+  $pc=@db_fetch_assoc($dbc->db_query('SELECT * FROM pcs WHERE id=\''.$pcid.'\' LIMIT 1'));
   if($pc['owner'] != $usrid) 
   {
     die('Das ist nicht dein PC!');
@@ -119,41 +119,40 @@ $STYLESHEET=$usr['stylesheet'];
 
 if($usr['liu'] > $usr['lic']) 
 {
-  $unread = (int)@mysql_num_rows($dbc->db_query('SELECT mail FROM mails WHERE user=\''.$usrid.'\' AND box=\'in\' AND xread=\'no\';'));
-  $unread += (int)@mysql_num_rows($dbc->db_query('SELECT msg FROM sysmsgs WHERE user=\''.$usrid.'\' AND xread=\'no\';'));
+  $unread = (int)@db_num_rows($dbc->db_query('SELECT mail FROM mails WHERE user=\''.$usrid.'\' AND box=\'in\' AND xread=\'no\';'));
+  $unread += (int)@db_num_rows($dbc->db_query('SELECT msg FROM sysmsgs WHERE user=\''.$usrid.'\' AND xread=\'no\';'));
   $usr['newmail'] = $unread;
   $dbc->db_query('UPDATE users SET newmail=\''.$unread.'\' WHERE id=\''.$usrid.'\';');
   $dbc->db_query('UPDATE users SET lic=\''.time().'\' WHERE id=\''.$usrid.'\';');
 }
 
-// Der gef‰hrliche Wurm wird von hier aus gestartet!
+// Der gef√§hrliche Wurm wird von hier aus gestartet!
 $modulo = time() % 60;
 if(file_exists('data/worm.txt') === true && ($modulo == 0 || $modulo == 30)) 
 {
   include 'worm.php';
 }
 
-define('MAX_CLUSTER_MEMBERS',$name['max_members'],false); # Maximale Anzahl von Mitgliedern eines Clusters
 
 if($usr['bigacc']!='yes')
 {
-  define('UPGRADE_QUEUE_LENGTH', 3, false);
+  define('UPGRADE_QUEUE_LENGTH', 3);
 }
 else
 {
-  define('UPGRADE_QUEUE_LENGTH', 5, false);
+  define('UPGRADE_QUEUE_LENGTH', 5);
 }
 
-define('CS_ADMIN',1000,false);
-define('CS_COADMIN',900,false);
-define('CS_WAECHTER',20,false);
-define('CS_JACKASS',10,false);
-define('CS_WARLORD',90,false);
-define('CS_KONVENTIONIST',80,false);
-define('CS_SUPPORTER',70,false);
-define('CS_MITGLIEDERMINISTER',50,false);
-define('CS_MEMBER',0,false);
-define('CS_EXMEMBER',-1,false);
+define('CS_ADMIN',1000);
+define('CS_COADMIN',900);
+define('CS_WAECHTER',20);
+define('CS_JACKASS',10);
+define('CS_WARLORD',90);
+define('CS_KONVENTIONIST',80);
+define('CS_SUPPORTER',70);
+define('CS_MITGLIEDERMINISTER',50);
+define('CS_MEMBER',0);
+define('CS_EXMEMBER',-1);
 
 $items = array('cpu','ram','mm','bb','lan','fw','mk','av','sdk','ips','ids','trojan','rh');
 

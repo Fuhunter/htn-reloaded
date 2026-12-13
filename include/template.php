@@ -21,45 +21,38 @@ public function __construct($path = '')
   }
  if ($tpl = file_get_contents($path))
   {
-    $this->templateDir=dirname($path)."\\";
+    $this->templateDir = dirname($path) . DIRECTORY_SEPARATOR;
     $this->replace($tpl); 
   }
 }
 
 /**
-* replace() - Ersetzt platzhalter für includierte Files und Kommentaren
-* @param Str $str enthält der Template
+* replace() - Ersetzt platzhalter fÃ¼r includierte Files und Kommentaren
+* @param Str $str enthÃ¤lt der Template
 * @return String
 */
 protected function replace($str)
-{// Includes ersetzen ( {include="..."} )
- $liste=null;
- while(preg_match_all("/".'{'."include=\"(.*)\"".'}'."/isUe", $str,$file,PREG_PATTERN_ORDER))
+{
+ $pattern = '/\{include="(.*?)"\}/is';
+ $liste = '';
+ // Includes ersetzen ( {include="..."} ), auch verschachtelte
+ while (preg_match($pattern, $str))
  {
-  foreach ($file[1] as $datei)
-  { 
-   try
+  $str = preg_replace_callback($pattern, function ($m) use (&$liste) {
+   $file = $this->templateDir . $m[1] . '.tpl';
+   $liste .= $file . ', ';
+   if (!is_file($file))
    {
-  	$file=$this->templateDir.$datei.".tpl";
-  	$liste.=$file.", ";
-  	if(file_exists($file) == false)
-  	{ 
-  	 throw new Exception();
-   	}
+    throw new Exception('Template File nicht gefunden path: "' . $file . '" (Ladereihenfolge: ' . $liste . ')');
    }
-   catch(Exception $e)
-   {
-  	die("Template File nicht gefunden path:<b>\"".$file."\"</b><br>"
-  	.$e->getFile().$e->getLine().$e->getTraceAsString()
-  	."<br><b>Ladereihenfolge der Templatefiles: </b>".$liste);
-   }
-  } // ende foreach
-  $str = preg_replace("/".'{'."include=\"(.*)\"".'}'."/isUe", "file_get_contents(\$this->templateDir.'\\1'.'.'.'\\2'.'tpl')", $str);
- } // ende while
- // Kommentare löschen
- $str = preg_replace("/".'\{\*'."(.*)".'\*\}'."/isUe", "", $str);
+   return file_get_contents($file);
+  }, $str);
+ }
+ // Kommentare lÃ¶schen
+ $str = preg_replace('/\{\*.*?\*\}/s', '', $str);
 
- $this->template=$str;
+ $this->template = $str;
+ return $str;
 }
 
 /**
@@ -68,29 +61,29 @@ protected function replace($str)
 * @param Str $replacement
 */
 public function __set($placeholder, $replacement)
-{   
- $this->template = str_replace('{$'.$placeholder.'}', $replacement, $this->template);
+{
+ $this->template = str_replace('{$' . $placeholder . '}', $replacement, $this->template);
  # Wenn Include im Template ist neu Parsen
- if (preg_match("/".'{'."include=\"(.*)\"".'}'."/isUe", $this->template))
+ if (preg_match('/\{include="(.*?)"\}/is', $this->template))
  {
-  $this->replaceLanguage($this->template); 
- } //ende preg_match
-} //ende Set
+  $this->replace($this->template);
+ }
+}
 
 /**
 * Ersetze Sprachkonstante Variablen mit einen Text
-* @param string $lang
+* @param array $lang
 */
-
 function replaceLanguage($lang)
 {
- $this->template = preg_replace("/\{L_(.*)\}/isUe", "\$lang[strtolower('\\1')]", $this->template);
-  $this->replace($this->template); 
+ $this->template = preg_replace_callback('/\{L_(.*?)\}/is', function ($m) use ($lang) {
+  return $lang[strtolower($m[1])] ?? '';
+ }, $this->template);
+ $this->replace($this->template);
 }
 
-
 /**
-* getTpl() - Gibt den Template Inhalt zurück
+* getTpl() - Gibt den Template Inhalt zurÃ¼ck
 * @return String
 */
 public function getTpl()

@@ -4,6 +4,12 @@ define('IN_HTN', 1);
 $FILE_REQUIRES_PC = false;
 include ('ingame.php');
 
+// Variablen, die nur in einzelnen Zweigen gesetzt werden
+$error = $ok = $link_inbox = $link_sysmsgs = $redir = $xcap = $xtxt = '';
+$maillist_mcnt = 0;
+$usr_cache = array();
+$list = array();
+
 $mail = new mail();
 $dbc = new dbc();
 $layout = new layout();
@@ -37,15 +43,15 @@ $full = false;
 $usr_cache;
 $maillist_mcnt;
 
-$action = $_REQUEST['page'];
+$action = ($_REQUEST['page'] ?? '');
 if ($action == '')
-    $action = $_REQUEST['mode'];
+    $action = ($_REQUEST['mode'] ?? '');
 if ($action == '')
-    $action = $_REQUEST['action'];
+    $action = ($_REQUEST['action'] ?? '');
 if ($action == '')
-    $action = $_REQUEST['a'];
+    $action = ($_REQUEST['a'] ?? '');
 if ($action == '')
-    $action = $_REQUEST['m'];
+    $action = ($_REQUEST['m'] ?? '');
 
 switch ($action)
 {
@@ -57,14 +63,14 @@ switch ($action)
         $dbc->db_query('UPDATE users SET lic=\'' . time() . '\' WHERE id=\'' . $usrid . '\' LIMIT 1;');
 
         $result = $dbc->db_query('SELECT * FROM sysmsgs WHERE user=\'' . $usrid . '\' ORDER BY time DESC');
-        $anz = mysql_num_rows($result);
+        $anz = db_num_rows($result);
         $mcnt = 0;
         $sysmsgs = '';
-        while ($data = mysql_fetch_assoc($result))
+        while ($data = db_fetch_assoc($result))
         {
             $mcnt++;
-            $time = nicetime($data['time'], '<br />um ');
-            if ($data[xread] == 'yes')
+            $time = $gres->NiceTime($data['time'], '<br />um ');
+            if ($data['xread'] == 'yes')
             {
                 $new = '';
                 $ch = '';
@@ -73,7 +79,7 @@ switch ($action)
                 $new = ' class="not-read"';
                 $ch = 'checked ';
             }
-            $text = gformattext($data[text]);
+            $text = $gres->gFormatText($data['text']);
             $sysmsgs .= '<tr ' . $new . '>' . "\n";
             $sysmsgs .= '<td class="number">' . $mcnt . '</td>' . "\n";
             $sysmsgs .= '<td class="time">' . $time . '</td>' . "\n";
@@ -85,7 +91,7 @@ switch ($action)
 
         $inboxstate = '<p><strong>' . $maillist_mcnt . ' von maximal ' . $get->get_maxmails('in') .
             ' Mails im Posteingang</strong></p>' . "\n";
-        #$arcstate=(int)@mysql_num_rows(db_query('SELECT mail FROM mails WHERE user='.$usrid.' AND box=\'arc\';')).'/'.getmaxmails('arc');
+        #$arcstate=(int)@db_num_rows(db_query('SELECT mail FROM mails WHERE user='.$usrid.' AND box=\'arc\';')).'/'.getmaxmails('arc');
 
         if ($full == true)
             $full = '<div class="important">' . LF . '<h3>Dein Posteingang ist voll!</h3>' .
@@ -107,7 +113,7 @@ switch ($action)
             '">Mails &uuml;bertragen</a></p>
   </div>
   ' . $notif . $full;
-        #echo '<div class="important"><h3>Achtung!</h3><p>Ab sofort werden Nachrichten die älter als 7 Tage sind aus dem Postein und -ausgang automatisch gelöscht!</p></div>';
+        #echo '<div class="important"><h3>Achtung!</h3><p>Ab sofort werden Nachrichten die Ã¤lter als 7 Tage sind aus dem Postein und -ausgang automatisch gelÃ¶scht!</p></div>';
         if ($inbox != '')
         {
             echo '<div id="messages-inbox">
@@ -170,20 +176,20 @@ switch ($action)
     case 'sysmsg_exec': //------------------------- sysmsg_exec -------------------------------
         $cnt = 0;
 
-        $opt = $_POST['opt'];
+        $opt = ($_POST['opt'] ?? '');
         $result = $dbc->db_query('SELECT msg FROM sysmsgs WHERE user=\'' . $usrid . '\' ORDER BY time DESC');
-        while ($data = mysql_fetch_assoc($result))
+        while ($data = db_fetch_assoc($result))
         {
-            if ($_POST['c' . $data['msg']] == '1')
+            if (($_POST['c' . $data['msg']] ?? '') == '1')
             {
                 $cnt++;
                 if ($opt == 'del')
                 {
-                    $dbc->db_query('DELETE FROM sysmsgs WHERE msg=\'' . mysql_escape_string($data['msg']) .
+                    $dbc->db_query('DELETE FROM sysmsgs WHERE msg=\'' . db_escape($data['msg']) .
                         '\' LIMIT 1;');
                 } elseif ($opt == 'read')
                 {
-                    $dbc->db_query('UPDATE sysmsgs SET xread=\'yes\' WHERE msg=\'' . mysql_escape_string($data['msg']) .
+                    $dbc->db_query('UPDATE sysmsgs SET xread=\'yes\' WHERE msg=\'' . db_escape($data['msg']) .
                         '\';');
                 }
             }
@@ -203,7 +209,7 @@ switch ($action)
     case 'newmailform': //------------------------- NewMailForm -------------------------------
         $layout->createlayout_top('HackTheNet - Messages');
         echo '<div class="content" id="messages">' . LF . '<h2>Messages</h2>' . LF . $notif;
-        $mail->newmailform($_REQUEST['recip'], $_REQUEST['subject'], $_REQUEST['text']);
+        $mail->newmailform(($_REQUEST['recip'] ?? ''), ($_REQUEST['subject'] ?? ''), ($_REQUEST['text'] ?? ''));
         echo '</div>' . "\n";
         $layout->createlayout_bottom();
         break;
@@ -277,21 +283,21 @@ switch ($action)
         break;
 
     case 'delete': //------------------------- DELETE -------------------------------
-        $box = $_REQUEST['type'];
+        $box = ($_REQUEST['type'] ?? '');
         $s = $get->get_checkedmail_str($box);
         if ($s != '')
             $dbc->db_query('DELETE FROM mails WHERE ' . $s . ';');
         $mail->newmailcount(true);
-        header('Location: mail.php?m=' . $_REQUEST['redir'] . '&sid=' . $sid . '&ok=' .
+        header('Location: mail.php?m=' . ($_REQUEST['redir'] ?? '') . '&sid=' . $sid . '&ok=' .
             urlencode('Die gew&auml;hlten Mails wurden gel&ouml;scht.'));
         break;
 
     case 'archive': //------------------------- ARCHIVE -------------------------------
-        $cnt = @mysql_num_rows(db_query('SELECT * FROM mails WHERE user=' . $usrid .
+        $cnt = @db_num_rows(db_query('SELECT * FROM mails WHERE user=' . $usrid .
             ' AND box=\'arc\''));
         if ($cnt < $get->get_maxmails('arc'))
         {
-            $box = $_REQUEST['type'];
+            $box = ($_REQUEST['type'] ?? '');
             $s = $get->get_checkedmail_str($box);
             if ($s != '')
                 $dbc->db_query('UPDATE mails SET xread=\'yes\',box=\'arc\' WHERE ' . $s . ';');
@@ -302,39 +308,39 @@ switch ($action)
             $error = 'Das Archiv ist voll. Es k&ouml;nnen maximal ' . $get->get_maxmails('arc') .
                 ' Mails gelagert werden.';
         }
-        header('Location: mail.php?m=' . $_REQUEST['redir'] . '&sid=' . $sid . '&' . ($ok !=
+        header('Location: mail.php?m=' . ($_REQUEST['redir'] ?? '') . '&sid=' . $sid . '&' . ($ok !=
             '' ? 'ok=' . urlencode($ok) : 'error=' . urlencode($error)));
         break;
 
     case 'markread': //------------------------- Mark Read -------------------------------
-        $box = $_REQUEST['type'];
+        $box = ($_REQUEST['type'] ?? '');
         $s = $get->get_checkedmail_str($box);
         if ($s != '')
             $dbc->db_query('UPDATE mails SET xread=\'yes\' WHERE ' . $s . ';');
         $mail->newmailcount(true);
-        header('Location: mail.php?m=' . $_REQUEST['redir'] . '&sid=' . $sid . '&ok=' .
+        header('Location: mail.php?m=' . ($_REQUEST['redir'] ?? '') . '&sid=' . $sid . '&ok=' .
             urlencode('Die gew&auml;hlten Mails wurden als gelesen markiert.'));
         break;
 
     case 'markunread': //------------------------- Mark Unread -------------------------------
-        $box = $_REQUEST['type'];
+        $box = ($_REQUEST['type'] ?? '');
         $s = $get->get_checkedmail_str($box);
         if ($s != '')
             $dbc->db_query('UPDATE mails SET xread=\'no\' WHERE ' . $s . ';');
         $mail->newmailcount(true);
-        header('Location: mail.php?m=' . $_REQUEST['redir'] . '&sid=' . $sid . '&ok=' .
+        header('Location: mail.php?m=' . ($_REQUEST['redir'] ?? '') . '&sid=' . $sid . '&ok=' .
             urlencode('Die gew&auml;hlten Mails wurden als ungelesen markiert.'));
         break;
 
     case 'sendmail': //------------------------- SENDMAIL -------------------------------
-        $rec = trim($_POST['recipient']);
-        $subject = trim($_POST['subject']);
+        $rec = trim(($_POST['recipient'] ?? ''));
+        $subject = trim(($_POST['subject'] ?? ''));
         if ($subject == '')
             $subject = '(Kein Betreff)';
-        $text = trim($_POST['text']);
+        $text = trim(($_POST['text'] ?? ''));
 
         $recip = $get->get_user($rec, 'name');
-        $rec = $recip[name];
+        $rec = $recip['name'];
 
         $ok = '';
         $error = '';
@@ -355,12 +361,12 @@ switch ($action)
                 } else
                 {
                     $ts = time();
-                    if ($usr[lastmail] + 15 <= $ts || $localhost || $usrid == 1)
+                    if ($usr['lastmail'] + 15 <= $ts || $localhost || $usrid == 1)
                     {
 
-                        $r = $dbc->db_query('SELECT mail FROM mails WHERE user=' . mysql_escape_string($recip['id']) .
+                        $r = $dbc->db_query('SELECT mail FROM mails WHERE user=' . db_escape($recip['id']) .
                             ' AND box=\'in\'');
-                        $cnt = mysql_num_rows($r);
+                        $cnt = db_num_rows($r);
                         if ($cnt < $get->get_maxmailsforuser('in', $recip['bigacc']))
                         {
 
@@ -371,27 +377,27 @@ switch ($action)
                             if (strlen($subject) > 255)
                                 $subject = substr($subject, 0, 255);
 
-                            $dbc->db_query('UPDATE users SET liu=\'' . mysql_escape_string($ts) . '\' WHERE id=\'' .
-                                mysql_escape_string($recip['id']) . '\'');
-                            $dbc->db_query('INSERT INTO mails VALUES (\'0\', \'' . mysql_escape_string($recip['id']) .
-                                '\', \'' . $usrid . '\', \'' . mysql_escape_string($usr['name']) . '\', \'' .
-                                mysql_escape_string($ts) . '\', \'' . mysql_escape_string($subject) . '\', \'' .
-                                mysql_escape_string($text) . '\', \'in\', \'no\')');
+                            $dbc->db_query('UPDATE users SET liu=\'' . db_escape($ts) . '\' WHERE id=\'' .
+                                db_escape($recip['id']) . '\'');
+                            $dbc->db_query('INSERT INTO mails VALUES (\'0\', \'' . db_escape($recip['id']) .
+                                '\', \'' . $usrid . '\', \'' . db_escape($usr['name']) . '\', \'' .
+                                db_escape($ts) . '\', \'' . db_escape($subject) . '\', \'' .
+                                db_escape($text) . '\', \'in\', \'no\')');
                             $dbc->db_query('INSERT INTO mails VALUES (\'0\', \'' . $usrid . '\', \'' .
-                                mysql_escape_string($recip['id']) . '\', \'' . mysql_escape_string($recip['name']) .
-                                '\', \'' . mysql_escape_string($ts) . '\', \'' . mysql_escape_string($subject) .
-                                '\', \'' . mysql_escape_string($text) . '\', \'out\', \'yes\')');
+                                db_escape($recip['id']) . '\', \'' . db_escape($recip['name']) .
+                                '\', \'' . db_escape($ts) . '\', \'' . db_escape($subject) .
+                                '\', \'' . db_escape($text) . '\', \'out\', \'yes\')');
 
                             $r = $dbc->db_query('SELECT mail FROM mails WHERE user=' . $usrid . ' AND box=\'out\' ORDER BY time ASC');
-                            $cnt = mysql_num_rows($r);
+                            $cnt = db_num_rows($r);
                             $max = $get->get_maxmails('out');
                             if ($cnt > $max)
                             {
                                 $cnt = $cnt - $max;
                                 for ($i = 0; $i < $cnt; $i++)
                                 {
-                                    $id = mysql_result($r, $i, 'mail');
-                                    $dbc->db_query('DELETE FROM mails WHERE mail=' . mysql_escape_string($id));
+                                    $id = db_result($r, $i, 'mail');
+                                    $dbc->db_query('DELETE FROM mails WHERE mail=' . db_escape($id));
                                 }
                             }
 
@@ -426,7 +432,7 @@ switch ($action)
             $layout->createlayout_top('HackTheNet - Messages');
             echo '<div class="content" id="messages">' . LF . '<h2>Messages</h2>' . LF . $err .
                 "\n";
-            $mail->newmailform($_REQUEST['recip'], $_REQUEST['subject'], $_REQUEST['text'], false);
+            $mail->newmailform(($_REQUEST['recip'] ?? ''), ($_REQUEST['subject'] ?? ''), ($_REQUEST['text'] ?? ''), false);
             echo '</div>' . "\n";
             $layout->createlayout_bottom();
         }
@@ -435,25 +441,25 @@ switch ($action)
         break;
 
     case 'read': //------------------------- READ -------------------------------
-        $msg = (int)$_REQUEST[msg];
+        $msg = (int)($_REQUEST['msg'] ?? '');
 
         $result = $dbc->db_query('SELECT * FROM mails WHERE USER=\'' . $usrid . '\' AND mail LIKE \'' .
-            mysql_escape_string($msg) . '\' LIMIT 1;');
+            db_escape($msg) . '\' LIMIT 1;');
 
-        if (mysql_num_rows($result) != 1)
+        if (db_num_rows($result) != 1)
             exit;
 
-        $data = mysql_fetch_assoc($result);
+        $data = db_fetch_assoc($result);
 
-        $sender = $get->get_user($data[user2]);
+        $sender = $get->get_user($data['user2']);
         $time = $gres->nicetime($data['time']);
 
         if ($data['xread'] != 'yes')
         {
             $dbc->db_query('UPDATE mails SET xread=\'yes\' WHERE mail LIKE \'' .
-                mysql_escape_string($msg) . '\';');
-            $unread = (int)$usr[newmail] - 1;
-            $dbc->db_query('UPDATE users SET newmail=\'' . mysql_escape_string($unread) . '\' WHERE id=\'' .
+                db_escape($msg) . '\';');
+            $unread = (int)$usr['newmail'] - 1;
+            $dbc->db_query('UPDATE users SET newmail=\'' . db_escape($unread) . '\' WHERE id=\'' .
                 $usrid . '\'');
             $usr['newmail'] = $unread;
         }
@@ -517,9 +523,9 @@ switch ($action)
         break;
 
     case 'reply': //------------------------- REPLY -------------------------------
-        $msg = (int)$_REQUEST['msg'];
+        $msg = (int)($_REQUEST['msg'] ?? '');
 
-        $data = @mysql_fetch_assoc(@db_query('SELECT * FROM mails WHERE mail LIKE \'' .
+        $data = @db_fetch_assoc(@db_query('SELECT * FROM mails WHERE mail LIKE \'' .
             $msg . '\';'));
 
         if ($data['user'] != $usrid)
@@ -528,7 +534,7 @@ switch ($action)
         }
 
         $sender = $get->get_user($data['user2']);
-        $time = nicetime($data['time']);
+        $time = $gres->NiceTime($data['time']);
         $subject = $data['subject'];
         $text = $data['text'];
         $text = str_replace("\r", '', $text);
@@ -538,7 +544,7 @@ switch ($action)
         if (substr($subject, 0, 3) == 'Re[')
         {
             $cnt = substr($subject, 3, strpos($subject, ']', 3) - 3);
-            $cnt++;
+            $cnt = (int) $cnt + 1;
             $subject = 'Re[' . $cnt . ']: ' . substr($subject, strpos($subject, ']:') + 3);
         } else
         {
@@ -553,7 +559,7 @@ switch ($action)
             }
             if ($cnt > 1)
             {
-                $subject = joinex(array_slice($a, $i), ' ');
+                $subject = $gres->joinex(array_slice($a, $i), ' ');
                 $subject = 'Re[' . $cnt . ']: ' . $subject;
             }
         }
@@ -570,7 +576,7 @@ switch ($action)
         break;
 
     case 'transmit1': //------------------------- TRANSMIT 1 -------------------------------
-        $layout->createlayout_top('HackTheNet - Messages - Mails übertragen');
+        $layout->createlayout_top('HackTheNet - Messages - Mails Ã¼bertragen');
         echo '<div class="content" id="messages">
   <h2>Messages</h2>
   <div id="messages-transmit1">
@@ -606,31 +612,31 @@ switch ($action)
         break;
 
     case 'transmit2': //------------------------- TRANSMIT 2 -------------------------------
-        $layout->createlayout_top('HackTheNet - Messages - Mails übertragen');
+        $layout->createlayout_top('HackTheNet - Messages - Mails Ã¼bertragen');
         echo '<div class="content" id="messages">
   <h2>Messages</h2>
   <div id="messages-transmit2">
   <h3>Mails &uuml;bertragen</h3>
   ';
-        $email = $_REQUEST['email'];
-        $subject = $_REQUEST['subject'];
+        $email = ($_REQUEST['email'] ?? '');
+        $subject = ($_REQUEST['subject'] ?? '');
         $e = '';
         if (!$mail->check_email($email))
             $e .= 'Bitte eine g&uuml;ltige Email-Adresse angeben!' . "\n";
         if ($subject == '')
             $e .= 'Bitte einen Betreff f&uuml;r die Email eingeben!' . "\n";
-        if (!($_REQUEST['in'] == 'yes' || $_REQUEST['out'] == 'yes' || $_REQUEST['arc'] ==
+        if (!(($_REQUEST['in'] ?? '') == 'yes' || ($_REQUEST['out'] ?? '') == 'yes' || ($_REQUEST['arc'] ?? '') ==
             'yes'))
             $e .= 'Bitte mindestens einen Ordner ausw&auml;hlen!' . "\n";
         if ($e != '')
         {
             echo '<div class=error>' . $e . '</div>';
-            site_footer();
+            $layout->createlayout_bottom();
             exit;
         }
-        $code = random_string(10);
+        $code = $gres->random_string(10);
         $get->put_file($DATADIR . '/tmp/mail_transmit_' . $code . '.txt', $email . "\x0b" . $subject .
-            "\x0b" . $_REQUEST['in'] . "\x0b" . $_REQUEST['out'] . "\x0b" . $_REQUEST['arc']);
+            "\x0b" . ($_REQUEST['in'] ?? '') . "\x0b" . ($_REQUEST['out'] ?? '') . "\x0b" . ($_REQUEST['arc'] ?? ''));
         echo '<p>W&auml;hle jetzt die Mails, die du &uuml;bertragen m&ouml;chtest!</p>
   <form action="mail.php?a=transmit3&amp;sid=' . $sid . '&amp;code=' . $code .
             '" method="post">
@@ -644,11 +650,11 @@ switch ($action)
   </tr>
   ';
 
-        if ($_REQUEST['in'] == 'yes')
+        if (($_REQUEST['in'] ?? '') == 'yes')
             $mail->transmit2_mail_list('in');
-        if ($_REQUEST['out'] == 'yes')
+        if (($_REQUEST['out'] ?? '') == 'yes')
             $mail->transmit2_mail_list('out');
-        if ($_REQUEST['arc'] == 'yes')
+        if (($_REQUEST['arc'] ?? '') == 'yes')
             $mail->transmit2_mail_list('arc');
         echo '<tr id="messages-transmit2-confirm">
   <td colspan="7"><input type="submit" value="Fertigstellen" /></td>
@@ -662,10 +668,10 @@ switch ($action)
         break;
 
     case 'transmit3': //------------------------- TRANSMIT 3 -------------------------------
-        $fn = $DATADIR . '/tmp/mail_transmit_' . $_REQUEST['code'] . '.txt';
+        $fn = $DATADIR . '/tmp/mail_transmit_' . ($_REQUEST['code'] ?? '') . '.txt';
         if (file_exists($fn) == false)
         {
-            simple_message('FEHLER!');
+            $gres->simple_message('FEHLER!');
             exit;
         }
         list($email, $subject, $inbox, $outbox, $archive) = explode("\x0b", $get->get_file($fn));
@@ -673,25 +679,25 @@ switch ($action)
 
         settype($list, 'array');
 
-        $bound = 'BOUND_' . random_string(5) . '_HTN';
+        $bound = 'BOUND_' . $gres->random_string(5) . '_HTN';
         #$bound='BOUND';
 
         $body = '';
 
         if ($inbox == 'yes')
-            transmit3_addbox('in');
+            (new mail())->transmit3_addbox('in');
         if ($outbox == 'yes')
-            transmit3_addbox('out');
+            (new mail())->transmit3_addbox('out');
         if ($archive == 'yes')
-            transmit3_addbox('arc');
+            (new mail())->transmit3_addbox('arc');
 
-        $msg = nicetime() . LF . 'http://www.hackthenet.org/' . LF . "\n" . 'Hallo ' . $usr['name'] .
+        $msg = $gres->NiceTime() . LF . 'http://www.hackthenet.org/' . LF . "\n" . 'Hallo ' . $usr['name'] .
             '!' . LF . 'Hier kommen deine HackTheNet-Ingame-Messages!' . LF . "\n" .
             'Es sind insgesamt ' . count($list) .
             ' Nachrichten, die jeweils als Textdatei an diese Mail angehangen wurden:' . "\n";
         foreach ($list as $mail)
         {
-            $msg .= '    » ' . $mail . "\n";
+            $msg .= '    Â» ' . $mail . "\n";
         }
         $msg .= "\n" . LF . 'Greetz' . LF . 'HackTheNet-Team';
         $header = 'From: HackTheNet-Mail-Robot <robot@hackthenet.org>' . LF . 'To: ' . $usr['name'] .
@@ -699,7 +705,7 @@ switch ($action)
             'MIME-Version: 1.0' . LF . 'Content-Type: multipart/mixed; boundary="' . $bound .
             '"';
 
-        $body = '--' . $bound . "\n" . 'Content-Type: text/plain; charset="ISO-8859-1"' .
+        $body = '--' . $bound . "\n" . 'Content-Type: text/plain; charset="UTF-8"' .
             "\n" . 'Content-Disposition: inline' . "\n" . 'Content-Transfer-Encoding: 8bit' .
             "\n" . LF . $msg . "\n" . $body;
 
@@ -709,7 +715,7 @@ switch ($action)
         {
             if (@mail($email, $subject, $body, $header))
             {
-                echo '<div class="ok">' . LF . '<h3>Aktion ausgeführt</h3>' . LF .
+                echo '<div class="ok">' . LF . '<h3>Aktion ausgefÃ¼hrt</h3>' . LF .
                     '<p>Die Email wurde an ' . $email . ' verschickt.</p>' . LF . '</div>' . "\n";
                 echo '<div class="important">' . LF . '<h3>Achtung!</h3>' . LF .
                     '<p>Pr&uuml;fe erst, ob sie angekommen ist, bevor du die Original-Mails l&ouml;schst.</p>' .
@@ -723,7 +729,7 @@ switch ($action)
         }
         /*else
         {
-        $get->file_put('F:\COOOOL.eml','Subject: '.$subject."\n".$header."\n"."\n".$body);
+        $get->put_file('F:\COOOOL.eml','Subject: '.$subject."\n".$header."\n"."\n".$body);
         echo 'FRESH';
         
         }*/

@@ -17,7 +17,7 @@ class pub
                 break;
             }
         }
-        $x = eregi_replace('[-_:@.!=?$%&/0-9]', '', $nick);
+        $x = preg_replace('~[-_:@.!=?$%&/0-9]~', '', $nick);
         if (trim($x) == '')
             $b = false;
         return $b;
@@ -29,7 +29,7 @@ class pub
     	$get = new get();
     	$gres = new gres();
     	
-        if (mysql_select_db($dbc->dbname($server)))
+        if (db_select_db($dbc->dbname($server)))
         {
             $uinfo = $get->get_tableinfo('users', $dbc->dbname($server));
             $pcinfo = $get->get_tableinfo('pcs', $dbc->dbname($server));
@@ -42,13 +42,13 @@ class pub
 
             $attackinfo = $gres->numfmt($attackinfo['Rows'], 0) . ' (davon ';
             $r = $dbc->db_query('SELECT from_pc FROM attacks WHERE success=1;');
-            $attackinfo .= $gres->numfmt(mysql_num_rows($r), 0) . ' erfolgreich)';
+            $attackinfo .= $gres->numfmt(db_num_rows($r), 0) . ' erfolgreich)';
 
             $r = $dbc->db_query('SELECT SUM(credits) FROM transfers;');
-            $total_credits = (int)mysql_result($r, 0);
+            $total_credits = (int)db_result($r, 0);
 
             $cnt = $cnt2 - $cnt1;
-            $cnt3 = (int)@$get->get_file('data/_server' . $server . '/logins_' . strftime
+            $cnt3 = (int)@$get->get_file('data/_server' . $server . '/logins_' . htn_strftime
                 ('%x') . '.txt');
 
             $cnt4 = $get->Get_OnlineUserCnt($server);
@@ -80,7 +80,7 @@ class pub
       </tr>
       ';
 
-            $fn = 'data/_server' . $server . '/logins_' . strftime('%x', time() - 86400) .
+            $fn = 'data/_server' . $server . '/logins_' . htn_strftime('%x', time() - 86400) .
                 '.txt';
             if (file_exists($fn))
             {
@@ -98,7 +98,7 @@ class pub
       <td>' . $attackinfo . '</td>
       </tr>
       <tr>
-      <th>Credits überwiesen:</th>
+      <th>Credits Ã¼berwiesen:</th>
       <td>insgesamt ' . $gres->numfmt($total_credits, 0) . '</td>
       </tr>
       ';
@@ -125,9 +125,9 @@ class pub
 
         for ($i = 0; $i < 2; $i++)
         {
-            $password{mt_rand(1, strlen($password) - 2)} = $specials[mt_rand(0, count($specials) -
+            $password[mt_rand(1, strlen($password) - 2)] = $specials[mt_rand(0, count($specials) -
                 1)];
-            $password{mt_rand(0, strlen($password) - 1)} = mt_rand(0, 9);
+            $password[mt_rand(0, strlen($password) - 1)] = (string)  mt_rand(0, 9);
         }
 
         return $password;

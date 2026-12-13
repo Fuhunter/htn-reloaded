@@ -1,0 +1,17 @@
+config.local.php
+/vendor/
+/node_modules/
+/tests/e2e/node_modules/
+/tests/e2e/test-results/
+/tests/e2e/playwright-report/
+# Laufzeitdaten des Spiels
+/data/login/*
+/data/regtmp/*
+/data/_server*/tmp/*
+/data/_server*/usrimgs/*
+/data/_server*/verifyimgs/*
+/data/_server*/*.txt
+/data/_server*/*.dat
+/data/calc-*.dat
+/data/reloadsperre_IPs.dat
+!/data/**/.gitkeep

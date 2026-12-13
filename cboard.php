@@ -1,20 +1,20 @@
 <?php
 session_start();
 define('IN_HTN', 1);
-define('EDIT_TIME_OUT', 12 * 60 * 60, false);
+define('EDIT_TIME_OUT', 12 * 60 * 60);
 
 $FILE_REQUIRES_PC = false;
 include ('ingame.php');
 
-$action = $_REQUEST['page'];
+$action = ($_REQUEST['page'] ?? '');
 if ($action == '')
-    $action = $_REQUEST['mode'];
+    $action = ($_REQUEST['mode'] ?? '');
 if ($action == '')
-    $action = $_REQUEST['action'];
+    $action = ($_REQUEST['action'] ?? '');
 if ($action == '')
-    $action = $_REQUEST['a'];
+    $action = ($_REQUEST['a'] ?? '');
 if ($action == '')
-    $action = $_REQUEST['m'];
+    $action = ($_REQUEST['m'] ?? '');
 
 $dbc = new dbc();
 $get = new get();
@@ -52,31 +52,31 @@ switch ($action)
 
     case 'admin': // ------------------------ ADMIN ---------------------------------
 
-        if ($usr[clusterstat] != CS_ADMIN && $usr[clusterstat] != CS_COADMIN)
+        if ($usr['clusterstat'] != CS_ADMIN && $usr['clusterstat'] != CS_COADMIN)
         {
             $gres->no_('mt0');
             exit;
         }
 
-        $box = (int)$_REQUEST['box'];
+        $box = (int)($_REQUEST['box'] ?? '');
 
         $result = $dbc->db_query('SELECT thread,box FROM cboards WHERE cluster LIKE \'' .
-            mysql_escape_string($cix) . '\' AND box LIKE \'' . mysql_escape_string($box) . '\' AND relative LIKE \'-1\'');
-        $cnt = mysql_num_rows($result);
-        while ($data = mysql_fetch_assoc($result))
+            db_escape($cix) . '\' AND box LIKE \'' . db_escape($box) . '\' AND relative LIKE \'-1\'');
+        $cnt = db_num_rows($result);
+        while ($data = db_fetch_assoc($result))
         {
             $id = $data['thread'];
-            if ($_POST['edit' . $id] != 'yes')
+            if (($_POST['edit' . $id] ?? '') != 'yes')
                 continue;
 
             $newbox = -1;
-            switch ($_POST['axion'])
+            switch (($_POST['axion'] ?? ''))
             {
                 case 'delete':
-                    $dbc->db_query('DELETE FROM cboards WHERE cluster LIKE \'' . mysql_escape_string($cix) .
-                        '\' AND thread LIKE \'' . mysql_escape_string($id) . '\' AND relative LIKE \'-1\'');
-                    $dbc->db_query('DELETE FROM cboards WHERE cluster LIKE \'' . mysql_escape_string($cix) .
-                        '\' AND relative LIKE \'' . mysql_escape_string($id) . '\'');
+                    $dbc->db_query('DELETE FROM cboards WHERE cluster LIKE \'' . db_escape($cix) .
+                        '\' AND thread LIKE \'' . db_escape($id) . '\' AND relative LIKE \'-1\'');
+                    $dbc->db_query('DELETE FROM cboards WHERE cluster LIKE \'' . db_escape($cix) .
+                        '\' AND relative LIKE \'' . db_escape($id) . '\'');
                     break;
                 case 'folder1':
                     $newbox = 0;
@@ -90,8 +90,8 @@ switch ($action)
             }
             if ($newbox != $data['box'] && $newbox > -1)
             {
-                $dbc->db_query('UPDATE cboards SET box=\'' . mysql_escape_string($newbox) . '\' WHERE cluster LIKE \'' .
-                    mysql_escape_string($cix) . '\' AND thread LIKE \'' . mysql_escape_string($id) .
+                $dbc->db_query('UPDATE cboards SET box=\'' . db_escape($newbox) . '\' WHERE cluster LIKE \'' .
+                    db_escape($cix) . '\' AND thread LIKE \'' . db_escape($id) .
                     '\' AND relative LIKE \'-1\'');
             }
         }
@@ -103,9 +103,9 @@ switch ($action)
     case 'addthread': // ------------------------ ADD THREAD ---------------------------------
 
         $ts = time();
-        $title = trim($_POST['title']);
-        $text = $_POST['text'];
-        $boxid = (int)$_POST[box];
+        $title = trim(($_POST['title'] ?? ''));
+        $text = ($_POST['text'] ?? '');
+        $boxid = (int)($_POST['box'] ?? '');
         if ($boxid < 0 || $boxid > 2)
             $boxid = 0;
 
@@ -120,15 +120,15 @@ switch ($action)
             $text = $cboard->formatText($text);
 
             $sql = 'INSERT INTO cboards VALUES (\'' . $cix . '\', \'0\', \'-1\', \'' . $usrid .
-                '\', \'' . mysql_escape_string($usr['name']) . '\', \'' . $usr['clusterstat'] .
-                '\', \'' . $ts . '\', \'' . mysql_escape_string($title) . '\', \'' .
-                mysql_escape_string($text) . '\', \'' . mysql_escape_string($boxid) . '\')';
+                '\', \'' . db_escape($usr['name']) . '\', \'' . $usr['clusterstat'] .
+                '\', \'' . $ts . '\', \'' . db_escape($title) . '\', \'' .
+                db_escape($text) . '\', \'' . db_escape($boxid) . '\')';
             $dbc->db_query($sql);
 
             header('Location: cboard.php?sid=' . $sid . '&mode=board&rnd=' . $gres->random_string());
 
         } else
-            $gres->simple_message('Bitte einen Text für den Beitrag eingeben!');
+            $gres->simple_message('Bitte einen Text fÃ¼r den Beitrag eingeben!');
         break;
 
     case 'newthreadform': // ------------------------ NEW THREAD FORM ---------------------------------
@@ -146,9 +146,9 @@ switch ($action)
     case 'addreply': // ------------------------ ADD REPLY ---------------------------------
 
         $ts = time();
-        $title = trim($_POST['title']);
-        $text = $_POST['text'];
-        $thread = (double)$_REQUEST[threadid];
+        $title = trim(($_POST['title'] ?? ''));
+        $text = ($_POST['text'] ?? '');
+        $thread = (float)($_REQUEST['threadid'] ?? '');
 
         if ($text != '')
         {
@@ -160,17 +160,17 @@ switch ($action)
             $title = $cboard->formatText($title);
             $text = $cboard->formatText($text);
 
-            $sql = 'INSERT INTO cboards VALUES (\'' . mysql_escape_string($cix) . '\', \'0\', \'' .
-                mysql_escape_string($thread) . '\', \'' . $usrid . '\', \'' .
-                mysql_escape_string($usr['name']) . '\', \'' . mysql_escape_string($usr['clusterstat']) .
-                '\', \'' . mysql_escape_string($ts) . '\', \'' . mysql_escape_string($title) . '\', \'' .
-                mysql_escape_string($text) . '\', \'-1\')';
+            $sql = 'INSERT INTO cboards VALUES (\'' . db_escape($cix) . '\', \'0\', \'' .
+                db_escape($thread) . '\', \'' . $usrid . '\', \'' .
+                db_escape($usr['name']) . '\', \'' . db_escape($usr['clusterstat']) .
+                '\', \'' . db_escape($ts) . '\', \'' . db_escape($title) . '\', \'' .
+                db_escape($text) . '\', \'-1\')';
             $dbc->db_query($sql);
 
             header('Location: cboard.php?sid=' . $sid . '&mode=board&rnd=' . $gres->random_string());
 
         } else
-            $gres->simple_message('Bitte einen Text für den Beitrag eingeben!');
+            $gres->simple_message('Bitte einen Text fÃ¼r den Beitrag eingeben!');
 
         break;
 
@@ -180,20 +180,20 @@ switch ($action)
         echo '<div class="content" id="cluster-board-post">' . "\n";
         echo '<h2>Cluster-Board</h2>' . "\n";
 
-        $id = (double)$_REQUEST['threadid'];
+        $id = (float)($_REQUEST['threadid'] ?? '');
 
 
         $result = $dbc->db_query('SELECT * FROM cboards WHERE thread LIKE \'' .
-            mysql_escape_string($id) . '\' AND cluster LIKE \'' . mysql_escape_string($cix) .
+            db_escape($id) . '\' AND cluster LIKE \'' . db_escape($cix) .
             '\'');
-        if (mysql_num_rows($result) > 0)
+        if (db_num_rows($result) > 0)
         {
             //settype($a,'array');
             $a = array();
-            $cboard->show_beitrag(mysql_fetch_assoc($result));
+            $cboard->show_beitrag(db_fetch_assoc($result));
             $result = $dbc->db_query('SELECT * FROM cboards WHERE relative LIKE \'' .
-                mysql_escape_string($id) . '\' ORDER BY time ASC;');
-            while ($data = mysql_fetch_assoc($result))
+                db_escape($id) . '\' ORDER BY time ASC;');
+            while ($data = db_fetch_assoc($result))
             {
                 #array_unshift($a,$data);
                 $cboard->show_beitrag($data);
@@ -207,7 +207,7 @@ switch ($action)
             '<h3>Antwort schreiben</h3>' . "\n";
         $cboard->showform('addreply');
         echo '</div>';
-        echo '<p><a href="cboard.php?sid=' . $sid . '&m=board">Zurück</a></p>' . "\n";
+        echo '<p><a href="cboard.php?sid=' . $sid . '&m=board">ZurÃ¼ck</a></p>' . "\n";
 
         echo '</div>' . "\n";
         $layout->createlayout_bottom();

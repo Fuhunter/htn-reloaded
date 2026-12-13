@@ -8,7 +8,7 @@
 </div>
 
 <div class="important"><h3>Haftungshinweis</h3>
-<p>Trotz sorgfältiger inhaltlicher Kontrolle übernehmen wir keine Haftung für die Inhalte externer Links. Für den Inhalt der verlinkten Seiten sind ausschließlich deren Betreiber verantwortlich.</p>
+<p>Trotz sorgfÃ¤ltiger inhaltlicher Kontrolle Ã¼bernehmen wir keine Haftung fÃ¼r die Inhalte externer Links. FÃ¼r den Inhalt der verlinkten Seiten sind ausschlieÃŸlich deren Betreiber verantwortlich.</p>
 </div>
 
 <div id="team-kings">

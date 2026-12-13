@@ -9,8 +9,8 @@ class cluster
 		# Eigenen Cluster speichern
         global $clusterid, $cluster;
         $s = '';
-        while (list($bez, $val) = each($cluster))
-            $s .= $bez . '=\'' . mysql_escape_string($val) . '\',';
+        foreach ($cluster as $bez => $val)
+            $s .= $bez . '=\'' . db_escape($val) . '\',';
         $s = trim($s, ',');
         $dbc->db_query('UPDATE clusters SET ' . $s . ' WHERE id=\'' . $clusterid . '\'');
     }
@@ -53,6 +53,7 @@ Dort findest du einen "Mitgliedsantrag stellen"-Link.</p></div>
     {
         global $STYLESHEET, $REMOTE_FILES_DIR, $DATADIR, $cluster, $clusterid, $sid;
         static $usr_cache, $cluster_cache, $pc_cache;
+        $get = new get();
 
         $tmp = $ix_pcid;
         if (isset($pc_cache[$tmp]) == false)
@@ -121,7 +122,7 @@ Dort findest du einen "Mitgliedsantrag stellen"-Link.</p></div>
             'from_cluster') . '=' . $clusterid . ' AND time>=' . $ts .
             ' ORDER BY time DESC;');
 
-        while ($data = mysql_fetch_assoc($r))
+        while ($data = db_fetch_assoc($r))
         {
             echo '<tr>' . "\n";
 
@@ -134,13 +135,14 @@ Dort findest du einen "Mitgliedsantrag stellen"-Link.</p></div>
                 echo '<td>?</td>' . "\n";
 
             #if($dir=='in') {
-            xpcinfo($data, $data['to_usr'], $data['to_pc']);
+            $this->xpcinfo($data, $data['to_usr'], $data['to_pc']);
             #} else echo '<td>?</td><td>?</td><td>?</td>';
 
             $ia = array('scan' => 'Remote Scan', 'trojan' => 'Trojaner', 'smash' =>
                 'Remote Smash', 'block' => 'Remote Block', 'hijack' => 'Remote Hijack');
 
-            $data['opt'] = strtoupper($data['opt']);
+            $data['opt'] = strtoupper((string)($data['option'] ?? ''));
+            $s = $ia[$data['type']] ?? $data['type'];
             switch ($data['type'])
             {
                 case 'trojan':
@@ -151,7 +153,6 @@ Dort findest du einen "Mitgliedsantrag stellen"-Link.</p></div>
                     break;
             }
 
-            $s = $ia[$data['type']];
             echo '<td>' . $s . '</td>';
 
             if ($data['success'] == 1)
@@ -160,14 +161,14 @@ Dort findest du einen "Mitgliedsantrag stellen"-Link.</p></div>
                     $c = 'red';
                 else
                     $c = 'green';
-                $s = '<span style="color:$c;font-weight:bold;">Ja</span>';
+                $s = '<span style="color:' . $c . ';font-weight:bold;">Ja</span>';
             } else
             {
                 if ($dir == 'out')
                     $c = 'red';
                 else
                     $c = 'green';
-                $s = '<span style="color:$c;font-weight:bold;">Nein</span>';
+                $s = '<span style="color:' . $c . ';font-weight:bold;">Nein</span>';
             }
 
             echo '<td>' . $s . '</td>';
@@ -180,6 +181,7 @@ Dort findest du einen "Mitgliedsantrag stellen"-Link.</p></div>
 
     function cvCodeToString($code)
     { // -------- CV CODE TO STRING ------
+        $s = '';
         switch ($code)
         {
             case CV_WAR:
@@ -209,16 +211,17 @@ Dort findest du einen "Mitgliedsantrag stellen"-Link.</p></div>
 
         $r = $dbc->db_query('SELECT cl_pacts.convent,clusters.code,clusters.id FROM (cl_pacts RIGHT JOIN clusters ON cl_pacts.partner=clusters.id) WHERE cl_pacts.cluster=' .
 
-            mysql_escape_string($cid) . ' ORDER BY clusters.code ASC;');
-        #echo mysql_error();
-        if ($r->mysql_num_rows > 0)
+            db_escape($cid) . ' ORDER BY clusters.code ASC;');
+        #echo db_error();
+        $s = '';
+        if (db_num_rows($r) > 0)
         {
             $s = '<table>' . LF . '<tr>' . LF . '<th>Cluster</th>' . LF . '<th>Vertrag</th>' .
                 LF . '</tr>' . "\n";
-            while ($pact = mysql_fetch_assoc($r))
+            while ($pact = db_fetch_assoc($r))
             {
                 #$partner=$get->get_cluster($pact[partner]);
-                $temp = cvcodetostring($pact['convent']);
+                $temp = $this->cvCodeToString($pact['convent']);
                 $s .= '<tr>' . LF . '<td><a href="cluster.php?page=info&amp;sid=' . $sid .
                     '&amp;cluster=' . $pact['id'] . '">' . $pact['code'] . '</a></td>' . LF . '<td>' .
                     $temp . '</td>' . LF . '</tr>' . "\n";
@@ -235,7 +238,7 @@ Dort findest du einen "Mitgliedsantrag stellen"-Link.</p></div>
 
         $r = $dbc->db_query('SELECT cl_pacts.convent,clusters.code,clusters.id,cl_pacts.partner FROM (cl_pacts RIGHT JOIN clusters ON cl_pacts.partner=clusters.id) WHERE cl_pacts.cluster=' .
             $clusterid . ' ORDER BY clusters.code ASC;');
-        if (mysql_num_rows($r) > 0)
+        if (db_num_rows($r) > 0)
         {
             echo '<div id="cluster-convents">
   <h3>Eigene bestehende Vertr&auml;ge</h3>
@@ -245,11 +248,11 @@ Dort findest du einen "Mitgliedsantrag stellen"-Link.</p></div>
   <th>Vertrag</th>';
             if ($usr['clusterstat'] > 20)
             {
-                echo '<th>Löschen?</th>';
+                echo '<th>LÃ¶schen?</th>';
             }
             echo '</tr>
   ';
-            while ($pact = mysql_fetch_assoc($r))
+            while ($pact = db_fetch_assoc($r))
             {
                 $temp = $this->cvcodetostring($pact['convent']);
                 echo '<tr>
@@ -272,7 +275,7 @@ Dort findest du einen "Mitgliedsantrag stellen"-Link.</p></div>
 
         $r = $dbc->db_query('SELECT cl_pacts.convent,clusters.code,clusters.id FROM (cl_pacts RIGHT JOIN clusters ON cl_pacts.cluster=clusters.id) WHERE cl_pacts.partner=' .
             $clusterid . ' ORDER BY clusters.code ASC;');
-        if (mysql_num_rows($r) > 0)
+        if (db_num_rows($r) > 0)
         {
             echo '<div id="cluster-convents">
   <h3>Bestehende Vertr&auml;ge anderer Cluster mit uns</h3>
@@ -282,7 +285,7 @@ Dort findest du einen "Mitgliedsantrag stellen"-Link.</p></div>
   <th>Vertrag</th>
   </tr>
   ';
-            while ($pact = mysql_fetch_assoc($r))
+            while ($pact = db_fetch_assoc($r))
             {
                 $temp = $this->cvcodetostring($pact['convent']);
                 echo '<tr>

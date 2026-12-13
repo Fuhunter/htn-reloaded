@@ -6,7 +6,12 @@ class lang
     {
         global $lang;
 
-        include ("./lang/". $SelLanguage ."/". $filename . $ext);
+        if (!preg_match('/^[a-z]{2}$/', (string) $SelLanguage)) {
+            $SelLanguage = 'de';
+        }
+        $file = site_path . 'lang' . DIRSEP . $SelLanguage . DIRSEP . $filename . $ext;
+        if (is_file($file)) {
+            include $file;
+        }
     }
 }
-?>
