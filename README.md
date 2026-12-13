@@ -1,29 +1,58 @@
 # HTN-Reloaded v2.2
 Edited version of HTN 2.1 from seberoth
 
-## PHP 8.5
+## Setup
 
 This version runs on **PHP 8.5** with **MySQL 8.4** through PDO.
 See [docs/PHP85_UPGRADE_PLAN.md](docs/PHP85_UPGRADE_PLAN.md) for what changed.
 
-### Start with Docker
+### With Docker (recommended)
 
-```sh
-docker compose up -d --build
-```
+Docker starts PHP 8.5 with Apache and MySQL 8.4; nothing else needs to be installed.
 
-Then open http://localhost:8080/install.php and follow the installer.
-The database credentials are taken from the environment (`HTN_DB_HOST`,
-`HTN_DB_USER`, `HTN_DB_PASSWORD`, `HTN_DB_NAME`, `HTN_DB_PORT`); in the compose
-setup the password is `htn` unless `HTN_DB_PASSWORD` is set.
+1. Install Docker Desktop (Windows/Mac) or Docker Engine with the Compose plugin (Linux).
+2. Get the code:
+   ```sh
+   git clone -b dev https://github.com/Fuhunter/htn-reloaded.git
+   cd htn-reloaded
+   ```
+3. Start it:
+   ```sh
+   docker compose up -d --build
+   ```
+4. Open http://localhost:8080/install.php and follow the installer. It creates
+   the tables and the admin (game master) account.
+5. Play at http://localhost:8080/.
 
-Passwords are hashed with Argon2id via `password_hash()` (bcrypt if PHP was
-built without Argon2). Accounts that still have an old MD5 hash are upgraded
-automatically at their next login.
+Settings (environment variables, set before `docker compose up`):
 
-Without Docker: PHP 8.5 with `pdo_mysql`, `gd` and `intl`, a MySQL 8.4
-database, the web server user must be able to write to `data/`. Either set the
-`HTN_DB_*` variables or let the installer write `config.local.php`.
+| Variable          | Default | Meaning                        |
+|-------------------|---------|--------------------------------|
+| `HTN_DB_PASSWORD` | `htn`   | MySQL root password            |
+| `HTN_PORT`        | `8080`  | Port the game is reachable on  |
+
+Stop with `docker compose down`; `docker compose down -v` also deletes the database.
+
+### Without Docker
+
+* PHP 8.5 with the extensions `pdo_mysql`, `gd` and `intl`
+* MySQL 8.4
+* A web server (e.g. Apache) whose user can write to the `data/` folder
+
+Open `install.php` in the browser. Either enter the database details there (they
+are saved to `config.local.php`) or set `HTN_DB_HOST`, `HTN_DB_USER`,
+`HTN_DB_PASSWORD`, `HTN_DB_NAME` and `HTN_DB_PORT` beforehand.
+
+### Good to know
+
+* Registration and password-reset mails need a mail server that PHP's `mail()`
+  can use. Without one, the activation link and the generated password are shown
+  on the page.
+* Passwords are hashed with Argon2id via `password_hash()` (bcrypt if PHP was
+  built without Argon2). Accounts that still have an old MD5 hash are upgraded
+  automatically at their next login.
+* The original setup instructions further below are kept for reference; they
+  describe the old PHP 5 install and are outdated.
 
 ### Tests
 
