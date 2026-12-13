@@ -87,6 +87,9 @@ foreach ($dat as $bez => $val) {
     if($bez=='id') {
       echo (string)$val;
     }
+    elseif($bez=='password') {
+      echo '<input type="password" size=30 name="password" value="" autocomplete="new-password"><br />Leer lassen, um es nicht zu &auml;ndern.';
+    }
     elseif(strlen($val)>50 || substr_count($val,"\n")>0) {
       echo '<textarea rows=5 cols=50 name="'.$bez.'">'.$val.'</textarea>';
     }
@@ -102,8 +105,7 @@ foreach ($dat as $bez => $val) {
       #echo '<select name="'.$bez.'"><option'.$yes.'>yes</option><option'.$no.'>no</option></select>';
     }
     else {
-      if($bez=='password') $t='type=password'; else $t='type=text';
-      echo '<input '.$t.' size=30 name="'.$bez.'" value="'.$val.'">';
+      echo '<input type=text size=30 name="'.$bez.'" value="'.$val.'">';
       if(substr($val,0,3)==substr(time(),0,3)) echo '<br />'.$gres->NiceTime3($val);
     }
     echo '</td>';
@@ -159,18 +161,31 @@ case 'pc':
 case 'user':
   $user = $get->get_User((int)($_REQUEST['id'] ?? ''));
   $sql = '';
+  $logsql = '';
   foreach($user as $k=>$v)
   {
-    if(($_POST[$k] ?? '') !== $user[$k] && $k!='id')
+    if($k == 'password')
     {
-      $sql.='`'.$k."`='".db_escape(($_POST[$k] ?? ''))."',";
+      // Empty means "keep"; a new password is stored hashed and never logged.
+      $newpwd = trim((string)($_POST['password'] ?? ''));
+      if($newpwd !== '')
+      {
+        $sql.="`password`='".db_escape(htn_password_hash($newpwd))."',";
+        $logsql.="`password`=[neu gesetzt],";
+      }
+    }
+    elseif(($_POST[$k] ?? '') !== $user[$k] && $k!='id')
+    {
+      $part='`'.$k."`='".db_escape(($_POST[$k] ?? ''))."',";
+      $sql.=$part;
+      $logsql.=$part;
     }
   }
   $sql = trim($sql,',');
   if($sql != '')
   {
     db_query('UPDATE users SET '.$sql.' WHERE id='.$user['id'].' LIMIT 1;');
-    db_query('INSERT INTO logs SET type=\'adminedit\', usr_id='.$usr['id'].', payload=\'USER '.$user['id'].': '.db_escape($sql).'\';');
+    db_query('INSERT INTO logs SET type=\'adminedit\', usr_id='.$usr['id'].', payload=\'USER '.$user['id'].': '.db_escape(trim($logsql,',')).'\';');
   }
   break;
   
@@ -446,7 +461,7 @@ while($data=db_fetch_assoc($r)):
   'Hallo '.$data[name].'!'.LF.'Du hast dich in deinen Account des browserbasierten Online-Spiels '.
   'HackTheNet ( http://www.hackthenet.org/ ) seit '.nicetime($data[login_time]).' nicht mehr '.
   'eingeloggt.'.LF.'Wenn du dich nicht bis zum 3. Juli, 24 Uhr mit den folgenden Daten einloggst, '.
-  'wird dein Account automatisch gelöscht!'.LF."\n".'Nickname: '.$data['name'].LF.'Passwort: '.$data['password'].LF.'Server: 1'.LF."\n".
+  'wird dein Account automatisch gelöscht!'.LF."\n".'Nickname: '.$data['name'].LF.'Server: 1'.LF."\n".
   'MfG'.LF.'Das HackTheNet-Team',
   'From: HackTheNet <robot@hackthenet.org>');*/
   $gres->delete_account($data['id']);

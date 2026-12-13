@@ -355,7 +355,7 @@ switch ($action)
                 $ts = time();
                 $dbc->db_query('INSERT INTO users(id, name, email,   password, pcs, liu, lic,  clusterstat, login_time) ' .
                     'VALUES(0, \'' . db_escape($nick) . '\',\'' . db_escape($email) .
-                    '\',\'' . md5($pwd) . '\', \'' . $r . '\', \'' . $ts . '\', \'' . $ts . '\', 0, \'' .
+                    '\',\'' . db_escape(htn_password_hash($pwd)) . '\', \'' . $r . '\', \'' . $ts . '\', \'' . $ts . '\', 0, \'' .
                     $ts . '\');');
 
                 $ownerid = db_insert_id();
@@ -433,7 +433,7 @@ switch ($action)
                 {
                     $pwd = (new pub())->generateMnemonicPassword();
 
-                    db_query('UPDATE users SET password=\'' . md5($pwd) . '\' WHERE id=\'' . $usr['id'] .
+                    db_query('UPDATE users SET password=\'' . db_escape(htn_password_hash($pwd)) . '\' WHERE id=\'' . $usr['id'] .
                         '\';');
 
                     if (@mail($email, 'Zugangsdaten für HackTheNet', LF .

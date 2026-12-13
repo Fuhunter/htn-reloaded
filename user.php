@@ -306,15 +306,15 @@ switch ($action)
   <table>
   <tr id="settings-password-password">
   <th>Altes Passwort:</th>
-  <td><input name="apwd" type="password" maxlength="16" /></td>
+  <td><input name="apwd" type="password" maxlength="128" autocomplete="current-password" /></td>
   </tr>
   <tr id="settings-password-password">
   <th>Neues Passwort:</th>
-  <td><input name="pwd" type="password" maxlength="16" /></td>
+  <td><input name="pwd" type="password" maxlength="128" autocomplete="new-password" /></td>
   </tr>
   <tr id="settings-password-password">
   <th>Passwort wiederholen:</th>
-  <td><input name="pwd2" type="password" maxlength="16" /></td>
+  <td><input name="pwd2" type="password" maxlength="128" autocomplete="new-password" /></td>
   </tr>
   <tr id="settings-password-confirm">
   <td colspan="2"><input type="submit" value="Speichern" /></td>
@@ -469,9 +469,8 @@ switch ($action)
         } else
         {
             $pwd = trim(($_POST['pwd'] ?? ''));
-            $real_pwd = $usr['password'];
 
-            if ($pwd == $real_pwd || md5($pwd) == $real_pwd)
+            if (htn_password_verify($pwd, (string)$usr['password']))
             {
                 $dbc->db_query('UPDATE users SET email=\'' . db_escape($email) . '\' WHERE id=\'' .
                     $usrid . '\'');
@@ -670,20 +669,20 @@ switch ($action)
     case 'newpwd': //------------------------- NEW PWD -------------------------------
         $pwd = trim(($_POST['pwd'] ?? ''));
         $pwd2 = trim(($_POST['pwd2'] ?? ''));
-        $apwd = md5(trim(($_POST['apwd'] ?? '')));
+        $apwd = trim(($_POST['apwd'] ?? ''));
         $oldpwd = $get->get_pwd($usrid);
 
-        if ($oldpwd['password'] == $apwd)
+        if (!htn_password_verify($apwd, (string)($oldpwd['password'] ?? '')))
+            $gres->simple_message('Altes Passwort falsch!');
+        elseif ($pwd !== $pwd2)
+            $gres->simple_message('Die beiden Passw&ouml;rter stimmen nicht &Uuml;berein!');
+        elseif (mb_strlen($pwd) < 8 || mb_strlen($pwd) > 128)
+            $gres->simple_message('Das neue Passwort muss zwischen 8 und 128 Zeichen lang sein!');
+        else
         {
-            if ($pwd == $pwd2)
-            {
-                $dbc->db_query('UPDATE users SET password=\'' . md5($pwd) . '\' WHERE id=' . $usrid .
-                    ' LIMIT 1');
-                $gres->simple_message('Passwort ge&auml;ndert!');
-            }
-            else $gres->simple_message('Die beiden Passw&ouml;rter stimmen nicht &Uuml;berein!');
+            db_prepared('UPDATE users SET password = ? WHERE id = ? LIMIT 1', [htn_password_hash($pwd), (int)$usrid]);
+            $gres->simple_message('Passwort ge&auml;ndert!', 'success');
         }
-        else $gres->simple_message('Altes Passwort falsch!');
         break;
 
 }

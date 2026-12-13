@@ -17,6 +17,10 @@ The database credentials are taken from the environment (`HTN_DB_HOST`,
 `HTN_DB_USER`, `HTN_DB_PASSWORD`, `HTN_DB_NAME`, `HTN_DB_PORT`); in the compose
 setup the password is `htn` unless `HTN_DB_PASSWORD` is set.
 
+Passwords are hashed with Argon2id via `password_hash()` (bcrypt if PHP was
+built without Argon2). Accounts that still have an old MD5 hash are upgraded
+automatically at their next login.
+
 Without Docker: PHP 8.5 with `pdo_mysql`, `gd` and `intl`, a MySQL 8.4
 database, the web server user must be able to write to `data/`. Either set the
 `HTN_DB_*` variables or let the installer write `config.local.php`.

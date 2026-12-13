@@ -236,7 +236,7 @@ CREATE TABLE `users` (
   `id` smallint(6) NOT NULL auto_increment,
   `name` varchar(40) default NULL,
   `email` varchar(50) default NULL,
-  `password` tinytext,
+  `password` varchar(255) NOT NULL default '',
   `pcs` text,
   `gender` enum('m','w','x') NOT NULL default 'x',
   `birthday` varchar(10) default '0.0.0',

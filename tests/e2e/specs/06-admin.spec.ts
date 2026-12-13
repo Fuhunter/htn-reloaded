@@ -1,5 +1,5 @@
 import { Page } from '@playwright/test';
-import { submitLogin, ADMIN, expectNoPhpErrors, loadState, login, test, expect, visit, watchPage, Account } from '../helpers';
+import { submitLogin, ADMIN, expectNoPhpErrors, loadState, saveState, login, test, expect, visit, watchPage, Account } from '../helpers';
 
 /**
  * The administration area (admin/) of the game master: maintenance, news,
@@ -102,6 +102,32 @@ test('the game master can lock and unlock a player', async ({ page }) => {
   await page.fill('input[name="username"]', bob.nick);
   await page.check('input[name="lock"][value="no"]');
   await submit(page, 'input[type="submit"][value="Abschicken"]', 'unlocking a player');
+  await login(page, bob);
+});
+
+test('the game master can set a new password for a player', async ({ page }) => {
+  const sid = await login(page, ADMIN);
+  // Find Bob's user id through his profile page.
+  let id = 0;
+  for (let i = 1; i <= 20 && !id; i++) {
+    await visit(page, `/user.php?a=info&user=${i}&sid=${sid}`);
+    if (await page.locator('h3, h2, th, td').filter({ hasText: bob.nick }).count()) id = i;
+  }
+  expect(id, `user id of ${bob.nick}`).toBeGreaterThan(0);
+
+  await visit(page, `/secret.php?m=file&type=user&id=${id}&sid=${sid}`);
+  const field = page.locator('form[action*="a=save"] input[name="password"]');
+  // The stored hash is never sent to the browser.
+  await expect(field).toHaveValue('');
+  expect(await page.content()).not.toMatch(/\$argon2|\$2y\$/);
+
+  const newPassword = 'Vom-Admin-gesetzt1';
+  await field.fill(newPassword);
+  await submit(page, 'form[action*="a=save"] input[type="submit"]', 'saving the player data');
+  bob = { ...bob, password: newPassword };
+  const state = loadState();
+  state.players![1] = bob;
+  saveState(state);
   await login(page, bob);
 });
 

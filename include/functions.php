@@ -44,3 +44,48 @@ function htn_strftime(string $format, ?int $timestamp = null): string
         }
     }, $format);
 }
+
+/**
+ * Passwords
+ * ---------
+ * Stored with password_hash(): Argon2id where PHP supports it (recommended by
+ * OWASP), otherwise PHP's default (bcrypt). Old installations stored unsalted
+ * MD5 hashes; those are still accepted once and replaced at the next login.
+ */
+function htn_password_algo(): string|int|null
+{
+    return defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_DEFAULT;
+}
+
+function htn_password_hash(string $password): string
+{
+    return password_hash($password, htn_password_algo());
+}
+
+/** True for a hash in the old format (32 hex digits of unsalted MD5). */
+function htn_password_is_legacy(string $stored): bool
+{
+    return preg_match('/^[a-f0-9]{32}$/i', $stored) === 1;
+}
+
+/**
+ * Checks a password against the stored hash. If it is correct and the hash is
+ * outdated (MD5 or other parameters), $rehash receives a new hash to store.
+ */
+function htn_password_verify(string $password, string $stored, ?callable $rehash = null): bool
+{
+    if ($stored === '' || $password === '') {
+        return false;
+    }
+    if (htn_password_is_legacy($stored)) {
+        $ok = hash_equals(strtolower($stored), md5($password));
+        $outdated = true;
+    } else {
+        $ok = password_verify($password, $stored);
+        $outdated = $ok && password_needs_rehash($stored, htn_password_algo());
+    }
+    if ($ok && $outdated && $rehash !== null) {
+        $rehash(htn_password_hash($password));
+    }
+    return $ok;
+}

@@ -268,7 +268,7 @@ switch ($step) {
             `extacc_id`, `level`)
             VALUES (1, ?, ?, ?, '1', 'x', '0.0.0', 1000, ?, ?, 1000, '', '', '', '', 'no', 'yes', 'no', 'no', 'cluster points ranking',
             'no', 0, ?, 33, '', '', 1, '', 0, '', '', 1, 0, 'no', 0, '', '', 'anti-ie', '', '', 0, 'no', '', '', 'yes', '', 'yes',
-            0, 0, '', 5)", [$admin_name, $admin_mail, md5($admin_pass), $now, $now, $now]);
+            0, 0, '', 5)", [$admin_name, $admin_mail, htn_password_hash($admin_pass), $now, $now, $now]);
         if ($ok === false) {
             echo '<h3>Der Administrator konnte nicht angelegt werden.</h3><p>' . h(db_error()) . '</p>';
             break;

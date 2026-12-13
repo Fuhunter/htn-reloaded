@@ -7,16 +7,14 @@ $langl = new lang();
 $langl->includeLang('de', 'data/pubtxt/startseite');
 
 $usrname = '';
-$pwd = '';
 $sv = '';
-if(substr_count((($_COOKIE['htnLoginData4'] ?? '')),'|')==2)
+// "Login speichern" remembers server and nickname only.
+if(substr_count(($_COOKIE['htnLoginData5'] ?? ''),'|')==1)
 {
-  list($server,$usrname,$pwd) = explode('|',($_COOKIE['htnLoginData4'] ?? ''));
+  list($server,$usrname) = explode('|',($_COOKIE['htnLoginData5'] ?? ''));
   $server = (int)$server;
-  $usrname = htmlentities($usrname);
-  $pwd = htmlentities($pwd);
-	$usrname="value=\"$usrname\" ";	$pwd='value="[xpwd]" ';
-	$sv='checked="checked" ';
+  $usrname = 'value="'.htmlspecialchars($usrname).'" ';
+  $sv='checked="checked" ';
 }
 echo $notif;
 
@@ -26,9 +24,9 @@ echo $notif;
 <form action="login.php?a=login" method="post">
 <input type="hidden" name="server" value="1" />
 <table>
-<tr><th><?=$lang['name']?></th><td><input name="nick" maxlength="20" <?=$usrname?>/></td></tr>
-<tr><th><?=$lang['pass']?></th><td><input type="password" name="pwd" <?=$pwd?>/></td></tr>
-<th>Erweitert:</th><td><input type="checkbox" name="save" value="yes" <?=$sv?>/> Login speichern<br />
+<tr><th><?=$lang['name']?></th><td><input name="nick" maxlength="20" autocomplete="username" <?=$usrname?>/></td></tr>
+<tr><th><?=$lang['pass']?></th><td><input type="password" name="pwd" autocomplete="current-password" /></td></tr>
+<th>Erweitert:</th><td><input type="checkbox" name="save" value="yes" <?=$sv?>/> Nickname merken<br />
 <input type="checkbox" name="noipcheck" value="yes" /> <?=$lang['kip']?><br /><?=$lang['ne']?></td></tr>
 <tr><th colspan="2" style="text-align:right;"><input type="submit" value="  <?=$lang['enter']?>  " /></th></tr>
 </table>

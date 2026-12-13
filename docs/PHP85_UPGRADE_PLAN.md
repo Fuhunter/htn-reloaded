@@ -29,10 +29,15 @@ no data migration was needed: a fresh install with `install.php` is the upgrade 
 - Bugs found along the way were fixed (cluster founding, cluster settings, battle
   log, transfers to clusters, user-image URL, login "Ignorieren" button, admin
   area options/news/fill pages, ...).
-- Tests: `tests/e2e` (Playwright, 28 tests) and `.github/workflows/php85.yml`.
+- Tests: `tests/e2e` (Playwright, 31 tests) and `.github/workflows/php85.yml`.
 
-Known limitations, not changed: passwords are still stored as unsalted MD5 (as in
-the original), the IRC chat uses a Java applet that browsers no longer run, and
+Passwords are stored with `password_hash()` (Argon2id, or bcrypt where PHP lacks
+Argon2). Old unsalted MD5 hashes are still accepted and are rehashed when the user
+next logs in; hashes with outdated parameters are rehashed the same way. The
+"Login speichern" cookie now holds only the server and nickname (it used to hold
+the MD5 of the password), and failed logins no longer log the typed password.
+
+Known limitations, not changed: the IRC chat uses a Java applet that browsers no longer run, and
 mails are sent with `mail()`, which needs a configured mail server.
 
 ## 1. What the audit found
@@ -184,7 +189,7 @@ after each one.
 * Convert the queries to prepared statements file by file, starting with login,
   registration, mail and cluster.
 * Passwords: `password_hash()`/`password_verify()`, and upgrade existing md5 hashes
-  when the user next logs in.
+  when the user next logs in. **Done** (see the summary at the top).
 * Encode output with `htmlspecialchars(…, ENT_QUOTES, 'UTF-8')` in templates and in
   places where `echo` prints user input.
 * Make sessions and cookies `HttpOnly`/`SameSite`. Add CSRF tokens to forms in the admin

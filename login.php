@@ -64,7 +64,6 @@ if ($action == 'login')
     }
 
     $pwd = trim(($_POST['pwd'] ?? ''));
-    $postpwd = $pwd;
     $usrname = trim(($_POST['nick'] ?? ''));
     $server = (int)($_REQUEST['server'] ?? '');
     if ($server != 1 && $server != 2)
@@ -73,60 +72,39 @@ if ($action == 'login')
         exit;
     }
 
-    $cookie = false;
-
-    if (substr_count((($_COOKIE['htnLoginData4'] ?? '')), '|') == 2 && ($_POST['save'] ?? '') ==
-        'yes')
-    {
-        list($serverdummy, $usrnamedummy, $pwd) = explode('|', ($_COOKIE['htnLoginData4'] ?? ''));
-        $cookie = true;
-    }
+    // "Login speichern" only remembers server and nickname, never the password
+    // (the old cookie htnLoginData4 contained the MD5 of the password).
+    $cookieOptions = ['expires' => time() + 365 * 24 * 60 * 60, 'path' => '/', 'httponly' => true,
+        'samesite' => 'Lax', 'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'];
     if (($_POST['save'] ?? '') == 'yes')
     {
-        if ($cookie == false)
-        {
-            setcookie('htnLoginData4', $server . '|' . $usrname . '|' . md5($pwd), time() +
-                10 * 365 * 24 * 60 * 60);
-        } else
-        {
-            if ($usrnamedummy != $usrname || $postpwd != '[xpwd]')
-                $pwd = md5($postpwd);
-            setcookie('htnLoginData4', $server . '|' . $usrname . '|' . $pwd, time() + 10 *
-                365 * 24 * 60 * 60);
-            $cookie = true;
-        }
+        setcookie('htnLoginData5', $server . '|' . $usrname, $cookieOptions);
     } else
     {
-        setcookie('htnLoginData4');
+        setcookie('htnLoginData5', '', ['expires' => 1] + $cookieOptions);
+    }
+    if (isset($_COOKIE['htnLoginData4']))
+    {
+        setcookie('htnLoginData4', '', ['expires' => 1, 'path' => '/']);
     }
 
     db_select_db($dbc->dbname($server));
 
-    #echo $pwd.'<br>';
-    if ($cookie !== true)
-    {
-        $pwd = md5($pwd);
-    }
-    #echo $pwd;
-
-    if (preg_match("/^[a-z0-9]+$/i", $pwd) == false || strlen($pwd) != 32 ||
-        preg_match("/(_|%)/", $pwd))
-        die('FUCK OFF!');
-
-    $r = $dbc->db_query('SELECT * FROM users WHERE name=\'' . db_escape($usrname) .
-        '\' LIMIT 1;');
-
+    $r = db_prepared('SELECT * FROM users WHERE name = ? LIMIT 1', [$usrname]);
 
     if (@db_num_rows($r) == 1)
     {
         $usr = db_fetch_assoc($r);
 
-        if ($usr['password'] != $pwd)
+        $uid = (int)$usr['id'];
+        $valid = htn_password_verify($pwd, (string)$usr['password'], function (string $hash) use ($uid) {
+            db_prepared('UPDATE users SET password = ? WHERE id = ?', [$hash, $uid]);
+        });
+        if (!$valid)
         {
             $gres->simple_message('Passwort für diesen Account falsch!');
-            $dbc->db_query('INSERT INTO logs SET type=\'badlogin\', usr_id=\'' . $usr['id'] .
-                '\', payload=\'pwd=' . db_escape(($_REQUEST['pwd'] ?? '')) . ', ip=' .
-                db_escape(($_SERVER["REMOTE_ADDR"] ?? '')) . '\';'); #ip= added by zakx at Wed Oct 27 16:42:43 GMT-2 2004
+            db_prepared('INSERT INTO logs SET type = ?, usr_id = ?, payload = ?',
+                ['badlogin', $uid, 'ip=' . ($_SERVER['REMOTE_ADDR'] ?? '')]);
             exit;
         }
         // Session Werte Setzen

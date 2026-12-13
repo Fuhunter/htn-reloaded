@@ -79,16 +79,27 @@ test('a player can change the password', async ({ page }) => {
   await visit(page, `/user.php?a=config&sid=${sid}`);
   const form = page.locator('form[action*="newpwd"]');
   const newPassword = 'Neu-Passwort1';
+  // A wrong old password is refused.
+  await form.locator('input[name="apwd"]').fill('falsch-falsch');
+  await form.locator('input[name="pwd"]').fill(newPassword);
+  await form.locator('input[name="pwd2"]').fill(newPassword);
+  await submit(page, 'form[action*="newpwd"] input[type="submit"]', 'changing the password with a wrong old one');
+  await expect(page.locator('body')).toContainText('Altes Passwort falsch');
+  await visit(page, `/user.php?a=config&sid=${sid}`);
   await form.locator('input[name="apwd"]').fill(bob.password);
   await form.locator('input[name="pwd"]').fill(newPassword);
   await form.locator('input[name="pwd2"]').fill(newPassword);
   await submit(page, 'form[action*="newpwd"] input[type="submit"]', 'changing the password');
   await expectNoGameError(page, 'changing the password');
+  await expect(page.locator('body')).toContainText('Passwort geändert');
   bob = { ...bob, password: newPassword };
   const state = loadState();
   state.players![1] = bob;
   saveState(state);
   await visit(page, `/login.php?a=logout&sid=${sid}`);
+  // The old password no longer works, the new one does.
+  await submitLogin(page, bob.nick, 'Neu-Passwort-falsch');
+  await expect(page.locator('body')).toContainText('Passwort für diesen Account falsch');
   await login(page, bob);
 });
 
