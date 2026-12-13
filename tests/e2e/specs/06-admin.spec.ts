@@ -1,5 +1,5 @@
 import { Page } from '@playwright/test';
-import { ADMIN, expectNoPhpErrors, loadState, login, test, expect, visit, watchPage, Account } from '../helpers';
+import { submitLogin, ADMIN, expectNoPhpErrors, loadState, login, test, expect, visit, watchPage, Account } from '../helpers';
 
 /**
  * The administration area (admin/) of the game master: maintenance, news,
@@ -93,13 +93,7 @@ test('the game master can lock and unlock a player', async ({ page }) => {
   await expect(page.locator('body')).toContainText('Daten wurden gespeichert');
 
   // The locked player cannot log in and sees why.
-  await visit(page, '/pub.php');
-  const form = page.locator('form[action*="login.php"]');
-  await form.locator('input[name="nick"]').fill(bob.nick);
-  await form.locator('input[name="pwd"]').fill(bob.password);
-  await form.locator('input[type="submit"]').first().click();
-  await page.waitForLoadState();
-  await expectNoPhpErrors(page, 'login of a locked player');
+  await submitLogin(page, bob.nick, bob.password);
   await expect(page).not.toHaveURL(/game\.php/);
 
   sid = await openAdmin(page);

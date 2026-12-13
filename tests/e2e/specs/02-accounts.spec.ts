@@ -1,4 +1,4 @@
-import { ADMIN, expectNoPhpErrors, loadState, login, register, saveState, test, expect, visit, watchPage } from '../helpers';
+import { submitLogin, ADMIN, expectNoPhpErrors, loadState, login, register, saveState, test, expect, visit, watchPage } from '../helpers';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -34,11 +34,6 @@ test('registration rejects invalid input with a message instead of an error', as
 
 test('wrong password shows a message', async ({ page }) => {
   await login(page, ADMIN); // admin works
-  await visit(page, '/pub.php');
-  const form = page.locator('form[action*="login.php"]');
-  await form.locator('input[name="nick"]').fill(ADMIN.nick);
-  await form.locator('input[name="pwd"]').fill('wrong-password');
-  await form.locator('input[type="submit"]').first().click();
-  await expectNoPhpErrors(page);
+  await submitLogin(page, ADMIN.nick, 'wrong-password');
   await expect(page.locator('body')).toContainText('Passwort für diesen Account falsch');
 });

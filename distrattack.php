@@ -509,7 +509,8 @@ switch($action)
       while($b=db_fetch_assoc($result)) 
       {
         $p=$get->get_PC($b['pc']);
-        $attack+=$p['cpu'] + $p['ips']*2 + $p['mk']*2 + $p['sdk'] + $p['lan']/2 + mt_rand(0,5);
+        if($p===false) continue;
+        $attack+=(float)$p['cpu'] + (float)$p['ips']*2 + (float)$p['mk']*2 + (float)$p['sdk'] + (float)$p['lan']/2 + mt_rand(0,5);
       }
       
       if($total > 100)
@@ -524,7 +525,7 @@ switch($action)
       $xdefence=$remote['fw'] + $remote['av'] + $remote['ids']/2;
       $rscan=(int)($gres->isavailh('scan',$remote));
       
-      if( count(explode(',',$owner['pcs'])) < 2 && (
+      if( $owner !== false && count(explode(',',$owner['pcs'])) < 2 && (
       ($xdefence<=MIN_ATTACK_XDEFENCE && $rscan==0)
       )) 
       {
@@ -535,7 +536,9 @@ switch($action)
         
       }
       
-      $defend=$remote['cpu']*count($item) + $remote['fw']*2 + $remote['ids'] + $remote['av']*2 + mt_rand(0,8*count($item));
+      // The original also added cpu*count($item) and mt_rand(0, 8*count($item)), but $item was
+      // never set: under PHP 5 count(null) was 0, so both terms were always 0.
+      $defend=(float)$remote['fw']*2 + (float)$remote['ids'] + (float)$remote['av']*2;
       $dif=$attack-$defend;
       #echo 'attack='.$attack.' defend='.$defend.' dif='.$dif.'<br />';
       
@@ -607,7 +610,7 @@ switch($action)
       while($b=db_fetch_assoc($result)) 
       {
         $uix=$b['owner'];
-        if($sended[$uix]!=true) 
+        if(empty($sended[$uix])) 
         {
           $ingame->AddSysMsg($uix,$msg);
           $sended[$uix]=true;

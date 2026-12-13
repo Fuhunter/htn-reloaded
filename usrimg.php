@@ -27,10 +27,11 @@ if(file_exists($imgfile)!=true) {
   $w[0]=imagefontwidth(3)*strlen($usr['name']);
   if(stristr($option,'points')!=false) $w[1]=imagefontwidth(2)*strlen($usr['points'].' Punkte');
   if(stristr($option,'ranking')!=false) $w[2]=imagefontwidth(2)*strlen('Platz '.$usr['rank']);
+  $ccode='';
   if(stristr($option,'cluster')!=false) {
     $c=$get->get_Cluster($usr['cluster']);
-    if($c!==false)
-      $w[3]=imagefontwidth(2)*strlen($c['code']);
+    $ccode=($c!==false ? (string)$c['code'] : 'kein Cluster');
+    $w[3]=imagefontwidth(2)*strlen($ccode);
   }
   rsort($w);
   $w=$w[0]+25;
@@ -43,17 +44,16 @@ if(file_exists($imgfile)!=true) {
   imagerectangle($hImg, 0, 0, $w-1, $h-1, $black);
   $darkred=imagecolorallocate($hImg, 128, 0, 0);
   imagestringup($hImg, 5, 1, $h-6, 'HTN', $darkred);
-  imagestring($hImg, 3, 20, 2, $usr['name'], $black);
+  imagestring($hImg, 3, 20, 2, (string)$usr['name'], $black);
   imagestring($hImg, 1, 20, 15, 'Server '.$server, $black);
   $currenty=24;
-  if(stristr($option,'cluster')!=false) { imagestring($hImg, 2, 20, $currenty, $c['code'], $black); $currenty+=12; }
+  if(stristr($option,'cluster')!=false) { imagestring($hImg, 2, 20, $currenty, $ccode, $black); $currenty+=12; }
   if(stristr($option,'points')!=false) { imagestring($hImg, 2, 20, $currenty, $usr['points'].' Punkte', $black); $currenty+=12; }
   if(stristr($option,'ranking')!=false) { imagestring($hImg, 2, 20, $currenty, 'Platz '.$usr['rank'], $black); $currenty+=12; }
   
   imagepng($hImg, $imgfile);
   chmod($imgfile, 0777);
   imagepng($hImg);
-  imagedestroy($hImg);
 } else {
   readfile($imgfile);
 }

@@ -38,7 +38,7 @@ test.afterEach(async () => {
   expect(w.serverErrors, 'HTTP 5xx responses').toEqual([]);
 });
 
-test('the game master can edit a player PC', async ({ page }) => {
+test('the game master can edit player PCs', async ({ page }) => {
   const sid = await login(page, ADMIN);
   for (const player of [alice, bob]) {
     await visit(page, `/ranking.php?m=ranking&sid=${sid}`);
@@ -57,6 +57,15 @@ test('the game master can edit a player PC', async ({ page }) => {
     await expect(page).toHaveURL(/ok=GESPEICHERT/);
     await expect(page.locator('input[name="credits"]')).toHaveValue(values.credits);
   }
+  // The game master's own PC (id 1) becomes the target of the distributed attack;
+  // beginner protection only allows attacks on PCs with some defence.
+  await visit(page, `/secret.php?m=file&type=pc&id=1&sid=${sid}`);
+  // It is also equipped for every weapon (the game master has no attack cooldown).
+  for (const [field, value] of Object.entries({ fw: '5', av: '5', mk: '10', sdk: '5', ips: '5', trojan: '5', rh: '5', cpu: '20', ram: '9', lan: '10' })) {
+    await page.fill(`input[name="${field}"]`, value);
+  }
+  await submit(page, 'input[type="submit"][value*="PUMP UP"]', 'saving the target PC');
+  await expect(page).toHaveURL(/ok=GESPEICHERT/);
 });
 
 test('a player can look at the PC, start and see an upgrade', async ({ page }) => {
@@ -215,7 +224,7 @@ test('a player can transfer credits to another player and to the cluster', async
 });
 
 /** Runs an attack script in the operation center and waits for the result page. */
-async function attack(page: Page, sid: string, script: string, weapon: string) {
+async function attack(page: Page, sid: string, script: string, weapon: string | RegExp) {
   await visit(page, `/battle.php?m=opc&sid=${sid}`);
   await page.fill('textarea[name="code"]', script);
   await submit(page, 'form[action*="opc_submit"] input[type="submit"]', 'checking the attack script');
@@ -227,20 +236,27 @@ async function attack(page: Page, sid: string, script: string, weapon: string) {
   await page.waitForURL(/a=execute/, { timeout: 60_000 });
   await page.waitForLoadState();
   await expectNoPhpErrors(page, 'attack result');
-  await expectNoGameError(page, 'attack result');
   await expect(page.locator('#attacks')).toBeVisible();
+  // A successful defacement offers a form to rewrite the victim's description.
+  const text = page.locator('form[action*="chtext"] textarea[name="text"]');
+  if (await text.count()) {
+    await text.fill('Diese Seite wurde gehackt.');
+    await submit(page, 'form[action*="chtext"] input[type="submit"]', 'saving the defaced description');
+  }
 }
 
 test('players can attack each other', async ({ page }) => {
   test.setTimeout(240_000);
   let sid = await login(page, alice);
   await attack(page, sid, `TARGET 10.47.${ips[bob.nick]}\nREMOTE SCAN\nMSG { Hallo Bob }`, 'REMOTE SCAN');
+  await expectNoGameError(page, 'attack result');
   await visit(page, `/cluster.php?page=battles&sid=${sid}`);
   await expect(page.locator('body')).toContainText('Remote Scan');
 
   sid = await login(page, bob);
   await visit(page, `/mail.php?m=start&sid=${sid}`);
   await attack(page, sid, `TARGET 10.47.${ips[alice.nick]}\nREMOTE SMASH CPU`, 'SMASH');
+  await expectNoGameError(page, 'attack result');
   await visit(page, `/game.php?page=start&sid=${sid}`);
 
   // Only cluster officers may read the battle log.
@@ -249,6 +265,65 @@ test('players can attack each other', async ({ page }) => {
   await expect(page.locator('body')).toContainText('Remote Smash');
   await visit(page, `/mail.php?m=start&sid=${sid}`);
   await visit(page, `/game.php?page=pc&sid=${sid}`);
+});
+
+test('a cluster can run a distributed attack', async ({ page }) => {
+  // The game master's PC (created by the installer) is the target.
+  const target = '10.47.92.1';
+  let sid = await login(page, alice);
+  // The start page recalculates whether Distributed Attacks are available.
+  await visit(page, `/game.php?page=start&sid=${sid}`);
+  await visit(page, `/distrattack.php?page=list&sid=${sid}`);
+  await submit(page, 'a[href*="page=create"]', 'new distributed attack');
+  await page.fill('form[action*="create_submit"] input[name="ip"]', target);
+  await page.check('form[action*="create_submit"] input[name="t"][value="cpu"]');
+  await submit(page, 'form[action*="create_submit"] input[type="submit"]', 'checking the distributed attack');
+  await expectNoGameError(page, 'distributed attack target');
+  await submit(page, 'form[action*="create_final"] input[type="submit"]', 'creating the distributed attack');
+  await visit(page, `/distrattack.php?page=list&sid=${sid}`);
+  await expect(page.locator('body')).toContainText(target);
+
+  sid = await login(page, bob);
+  await visit(page, `/game.php?page=start&sid=${sid}`);
+  await visit(page, `/distrattack.php?page=list&sid=${sid}`);
+  await submit(page, 'a[href*="page=join&"]', 'joining form');
+  await submit(page, 'form[action*="page=join2"] input[type="submit"]', 'joining the distributed attack');
+  await expectNoGameError(page, 'joining the distributed attack');
+
+  sid = await login(page, alice);
+  await visit(page, `/distrattack.php?page=list&sid=${sid}`);
+  await expect(page.locator('body')).toContainText(bob.nick);
+  await submit(page, 'a[href*="page=exec"]', 'running the distributed attack');
+  // Success depends on the strength of both sides; either result is a valid outcome.
+  await expect(page.locator('#cluster')).toContainText(/Erfolg!|Fehlgeschlagen!/);
+  await expect(page.locator('body')).not.toContainText('N00b-Schutz');
+  await visit(page, `/distrattack.php?page=list&sid=${sid}`);
+  await visit(page, `/cluster.php?page=battles&sid=${sid}`);
+});
+
+test('every weapon can be used', async ({ page }) => {
+  test.setTimeout(300_000);
+  // Success depends on chance and on both PCs, so only errors are checked here.
+  const sid = await login(page, ADMIN);
+  const target = `TARGET 10.47.${ips[bob.nick]}`;
+  for (const [script, weapon] of [
+    ['REMOTE BLOCK', /block/i],
+    ['TROJAN TRANSFER', /trojaner/i],
+    ['TROJAN DEACTIVATE FIREWALL', /trojaner/i],
+    ['TROJAN DEFACEMENT', /trojaner/i],
+    ['REMOTE SMASH SDK', /smash/i],
+    ['REMOTE HIJACK', /hijack/i],
+  ] as const) {
+    await attack(page, sid, `${target}\n${script}`, weapon);
+  }
+  await visit(page, `/game.php?page=start&sid=${sid}`);
+  await visit(page, `/game.php?page=pcs&sid=${sid}`);
+
+  // The victim still plays normally (a hijacked player gets a new PC).
+  const bobSid = await login(page, bob);
+  for (const p of ['game.php?page=start', 'game.php?page=pc', 'mail.php?m=start', 'game.php?page=subnet']) {
+    await visit(page, `/${p}&sid=${bobSid}`);
+  }
 });
 
 test('address book, options and ranking work', async ({ page }) => {

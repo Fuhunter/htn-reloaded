@@ -626,7 +626,7 @@ if($scan==1) { // ------------ SCAN ------------
           $code = $gres->random_string(10);
           $get->put_file($DATADIR.'/tmp/defacement_'.$code.'.txt',$remote['owner']);
           $u=$get->get_User($remote['owner']);
-          $text=htmlspecialchars($u['text']);
+          $text=htmlspecialchars((string)($u['infotext'] ?? ''));
           echo '<span style="color:green;"><b>Angriff erfolgreich!</b></span>
 <b>Du kannst jetzt die Beschreibung &auml;ndern:</b>
 <form action="battle.php?sid='.$sid.'&a=chtext&code='.$code.'"  method="post">

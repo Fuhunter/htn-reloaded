@@ -1,5 +1,5 @@
 import { Page } from '@playwright/test';
-import { expectNoGameError, expectNoPhpErrors, loadState, login, saveState, test, expect, visit, watchPage, Account } from '../helpers';
+import { submitLogin, expectNoGameError, expectNoPhpErrors, loadState, login, saveState, test, expect, visit, watchPage, Account } from '../helpers';
 
 /**
  * Actions that remove things: archiving and deleting mails, changing the
@@ -123,13 +123,7 @@ test('a player can delete the account', async ({ page }) => {
   await visit(page, '/' + link![0].replace('&amp;', '&'));
   await expect(page.locator('body')).toContainText('gelöscht');
 
-  await visit(page, '/pub.php');
-  const form = page.locator('form[action*="login.php"]');
-  await form.locator('input[name="nick"]').fill(bob.nick);
-  await form.locator('input[name="pwd"]').fill(bob.password);
-  await form.locator('input[type="submit"]').first().click();
-  await page.waitForLoadState();
-  await expectNoPhpErrors(page, 'login of a deleted account');
+  await submitLogin(page, bob.nick, bob.password);
   await expect(page).not.toHaveURL(/game\.php/);
 
   // The other player still plays without errors.

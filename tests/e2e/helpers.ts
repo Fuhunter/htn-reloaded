@@ -85,23 +85,30 @@ export function saveState(state: State) {
 
 export const ADMIN: Account = { nick: 'Spielleitung', email: 'admin@example.org', password: 'adminpass' };
 
-/** Logs in through the start page form and returns the session id. */
-export async function login(page: Page, account: Account): Promise<string> {
+/**
+ * Fills in and sends the login form on the start page. If the server is busy
+ * recalculating the ranking, it shows an intermediate page whose "Ignorieren"
+ * button continues the login; that page is passed here as a player would.
+ */
+export async function submitLogin(page: Page, nick: string, password: string) {
   await visit(page, '/pub.php');
   const form = page.locator('form[action*="login.php"]');
-  await form.locator('input[name="nick"]').fill(account.nick);
-  await form.locator('input[name="pwd"]').fill(account.password);
-  await form.locator('input[type="submit"]').first().click();
+  await form.locator('input[name="nick"]').fill(nick);
+  await form.locator('input[name="pwd"]').fill(password);
+  await Promise.all([page.waitForLoadState(), form.locator('input[type="submit"]').first().click()]);
   await page.waitForLoadState();
   await expectNoPhpErrors(page, 'after login');
-  // The first login after the update interval recalculates the ranking and
-  // shows an intermediate page with an "Ignorieren" (continue) button.
   const ignore = page.locator('input[type="submit"][value="Ignorieren"]');
   if (await ignore.count()) {
-    await ignore.click();
+    await Promise.all([page.waitForLoadState(), ignore.click()]);
     await page.waitForLoadState();
     await expectNoPhpErrors(page, 'after ranking calculation');
   }
+}
+
+/** Logs in through the start page form and returns the session id. */
+export async function login(page: Page, account: Account): Promise<string> {
+  await submitLogin(page, account.nick, account.password);
   await expect(page).toHaveURL(/game\.php/);
   const sid = new URL(page.url()).searchParams.get('sid');
   expect(sid, 'session id after login').toBeTruthy();

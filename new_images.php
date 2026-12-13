@@ -85,7 +85,6 @@ for($i=0; $i<1000; $i++)
   imagepng($hImg, 'data/_server' . $server . '/verifyimgs/' . ($i+1) . '.png');
   db_query('INSERT INTO verifyimgs SET id=' . ($i+1) . ', chars=\''. $chars . '\'');
   
-  imagedestroy($hImg);
 }
 die('ok');
 

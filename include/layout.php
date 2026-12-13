@@ -99,7 +99,7 @@ class layout
                     'game.php?a=selpc&amp;pcid=' . $usr['pcs'] . $sid);
                 $help = ($numberofpcs > 1 ? 'Hier kommst du zu deinen PCs.' :
                     'Hier kommst du direkt zu deinem PC.');
-                if ($FILE_REQUIRES_PC && $pc['id'] == $pcid)
+                if ($FILE_REQUIRES_PC && is_array($pc) && $pc['id'] == $pcid)
                 {
                     $pc['name'] = $gres->safeentities($pc['name']);
                     $this->menu_entry($url, 'Computer', $help, '<br />10.47.' . $pc['ip'] . ' (<em>' . $pc['name'] .
