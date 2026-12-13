@@ -1,0 +1,15 @@
+# Text files use LF line endings in the repository and in checkouts.
+* text=auto eol=lf
+
+# Binary files: never convert.
+*.gif binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.pdf binary
+*.cab binary
+*.jar binary
+*.class binary
+*.gdf binary
+*.au binary
