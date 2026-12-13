@@ -3,7 +3,7 @@ Edited version of HTN 2.1 from seberoth
 
 ## PHP 8.5
 
-This version runs on **PHP 8.5** with MariaDB/MySQL through PDO.
+This version runs on **PHP 8.5** with **MySQL 8.4** through PDO.
 See [docs/PHP85_UPGRADE_PLAN.md](docs/PHP85_UPGRADE_PLAN.md) for what changed.
 
 ### Start with Docker
@@ -17,7 +17,7 @@ The database credentials are taken from the environment (`HTN_DB_HOST`,
 `HTN_DB_USER`, `HTN_DB_PASSWORD`, `HTN_DB_NAME`, `HTN_DB_PORT`); in the compose
 setup the password is `htn` unless `HTN_DB_PASSWORD` is set.
 
-Without Docker: PHP 8.5 with `pdo_mysql`, `gd` and `intl`, a MariaDB/MySQL
+Without Docker: PHP 8.5 with `pdo_mysql`, `gd` and `intl`, a MySQL 8.4
 database, the web server user must be able to write to `data/`. Either set the
 `HTN_DB_*` variables or let the installer write `config.local.php`.
 
@@ -65,7 +65,7 @@ GitHub Actions runs the same steps (`.github/workflows/php85.yml`).
 
       Systemanforderungen:
       PHP 8.5 (Erweiterungen pdo_mysql, gd, intl, mbstring)
-      MariaDB 10.6+ oder MySQL 8
+      MySQL 8.4 (MySQL 8.0 funktioniert ebenfalls)
     
       Apache-Webserver empfohlen
       

@@ -145,7 +145,7 @@ case 'pc':
   {
     if(($_POST[$k] ?? '') !== $pc[$k] && $k!='id')
     {
-      $sql.=$k."='".db_escape(($_POST[$k] ?? ''))."',";
+      $sql.='`'.$k."`='".db_escape(($_POST[$k] ?? ''))."',";
     }
   }
   $sql = trim($sql,',');
@@ -163,7 +163,7 @@ case 'user':
   {
     if(($_POST[$k] ?? '') !== $user[$k] && $k!='id')
     {
-      $sql.=$k."='".db_escape(($_POST[$k] ?? ''))."',";
+      $sql.='`'.$k."`='".db_escape(($_POST[$k] ?? ''))."',";
     }
   }
   $sql = trim($sql,',');
@@ -181,7 +181,7 @@ case 'cluster':
   {
     if(($_POST[$k] ?? '') !== $cluster[$k] && $k!='id')
     {
-      $sql.=$k."='".db_escape(($_POST[$k] ?? ''))."',";
+      $sql.='`'.$k."`='".db_escape(($_POST[$k] ?? ''))."',";
     }
   }
   $sql = trim($sql,',');

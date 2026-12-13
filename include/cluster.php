@@ -10,7 +10,7 @@ class cluster
         global $clusterid, $cluster;
         $s = '';
         foreach ($cluster as $bez => $val)
-            $s .= $bez . '=\'' . db_escape($val) . '\',';
+            $s .= '`' . $bez . '`=\'' . db_escape($val) . '\',';
         $s = trim($s, ',');
         $dbc->db_query('UPDATE clusters SET ' . $s . ' WHERE id=\'' . $clusterid . '\'');
     }

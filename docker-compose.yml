@@ -1,14 +1,15 @@
-# Local development and test environment: PHP 8.5 + Apache and MariaDB.
+# Local development and test environment: PHP 8.5 + Apache and MySQL 8.4.
 #   docker compose up -d --build
 #   open http://localhost:8080/install.php
 services:
   db:
-    image: ${DB_IMAGE:-mariadb:11}
+    image: ${DB_IMAGE:-mysql:8.4}
     environment:
-      MARIADB_ROOT_PASSWORD: ${HTN_DB_PASSWORD:-htn}
-      MARIADB_DATABASE: htn2
+      MYSQL_ROOT_PASSWORD: ${HTN_DB_PASSWORD:-htn}
+      MYSQL_DATABASE: htn2
     healthcheck:
-      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      # TCP so the check only passes once the real server (not the init one) is up
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 5s
       timeout: 5s
       retries: 30

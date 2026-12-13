@@ -202,6 +202,7 @@ class get
         {
             // Bei InnoDB ist "Rows" nur ein Schätzwert
             $info['Rows'] = (int) db_result(db_try_query('SELECT COUNT(*) FROM `' . str_replace('`', '', $table) . '`'), 0, 0);
+            $info['Auto_increment'] = (int) ($info['Auto_increment'] ?? 0);
         }
         return $info;
     }

@@ -25,7 +25,7 @@ case 1: // Geld aus Clusterkasse eines Clusters mit mehr als einer Million Credi
   break;
 
 case 2: // PC von User aus dem oberen Teil der Rangliste blockieren
-  $victim=db_query('SELECT * FROM users WHERE rank<=50 ORDER BY RAND() LIMIT 1;');
+  $victim=db_query('SELECT * FROM users WHERE `rank`<=50 ORDER BY RAND() LIMIT 1;');
   if(!$victim) break;
   $victim=db_fetch_assoc($victim);
   if((int)$victim['id']==0) break;
@@ -40,7 +40,7 @@ case 2: // PC von User aus dem oberen Teil der Rangliste blockieren
 
 case 3: // PC von aktivem User aus dem Mittelfeld der Rangliste Credits schenken
   $ts=time()-24*60*60;
-  $victim=db_query('SELECT * FROM users WHERE (rank>50 AND login_time>'.db_escape($ts).') ORDER BY RAND() LIMIT 1;');
+  $victim=db_query('SELECT * FROM users WHERE (`rank`>50 AND login_time>'.db_escape($ts).') ORDER BY RAND() LIMIT 1;');
   echo db_error();
   if(!$victim) break;
   $victim=db_fetch_assoc($victim);

@@ -374,7 +374,7 @@ switch ($action)
                 $dbc->db_query('INSERT INTO rank_users VALUES(0, ' . $ownerid . ', \'' .
                     db_escape($nick) . '\', 0, 0);');
                 $rank = db_insert_id();
-                $dbc->db_query('UPDATE users SET rank=' . $rank . ' WHERE id=' . $ownerid . ';');
+                $dbc->db_query('UPDATE users SET `rank`=' . $rank . ' WHERE id=' . $ownerid . ';');
 
                 /*setcookie('ref_user');
                 setcookie('regc1','yes',time()+24*60*60);

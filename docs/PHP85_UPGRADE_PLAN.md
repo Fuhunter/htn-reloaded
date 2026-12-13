@@ -14,7 +14,9 @@ cut from it). `master` is not touched until the whole upgrade has been tested.
 The plan has been carried out on the `dev` branch. There is no live installation, so
 no data migration was needed: a fresh install with `install.php` is the upgrade path.
 
-- Runs on PHP 8.5 with MariaDB 11 (Docker: `docker compose up -d --build`).
+- Runs on PHP 8.5 with MySQL 8.4 (Docker: `docker compose up -d --build`).
+  MySQL 8 specifics: `rank` is a reserved word and is quoted in SQL, and the
+  table statistics cache is switched off per connection (`SHOW TABLE STATUS`).
 - `include/db.php` replaces the `mysql_*` functions with PDO (`db_*` helpers with
   the same behaviour; `db_prepared()` for new code). The schema is in
   `sql/schema.sql` (InnoDB, utf8mb4, numeric columns `NOT NULL DEFAULT 0`,

@@ -76,6 +76,12 @@ function db_connection(bool $die_on_error = true): ?PDO
         // Der alte Code verlässt sich auf das tolerante Verhalten von MySQL 4/5.0
         // (z.B. '' in INT-Spalten, fehlende Default-Werte).
         $pdo->exec("SET SESSION sql_mode = 'NO_ENGINE_SUBSTITUTION'");
+        // MySQL 8 caches table statistics (SHOW TABLE STATUS) for a day by default.
+        // MariaDB does not know this variable, so failing here is fine.
+        try {
+            $pdo->exec('SET SESSION information_schema_stats_expiry = 0');
+        } catch (PDOException) {
+        }
     } catch (PDOException $e) {
         $GLOBALS['__db_error'] = $e->getMessage();
         if ($die_on_error) {

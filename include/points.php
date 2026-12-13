@@ -87,7 +87,7 @@ class points
                 $rank[$user['id'] . ';' . $user['name'] . ';' . $user['cluster']] = $upoints;
             } else
             {
-                $dbc->db_query('UPDATE users SET points=\'' . $upoints . '\',rank=\'0\' WHERE id=\'' .
+                $dbc->db_query('UPDATE users SET points=\'' . $upoints . '\',`rank`=\'0\' WHERE id=\'' .
                     $user['id'] . '\';');
             }
         }
@@ -110,7 +110,7 @@ class points
             $dat[2] = (int)$dat[2];
             $dbc->db_query('INSERT INTO rank_users VALUES(0, \'' . $dat[0] . '\', \'' . $dat[1] .
                 '\', ' . $points . ', \'' . $dat[2] . '\');');
-            $dbc->db_query('UPDATE users SET points=' . $points . ', rank=' .
+            $dbc->db_query('UPDATE users SET points=' . $points . ', `rank`=' .
                 db_insert_id() . ' WHERE id=' . $dat[0] . ' LIMIT 1;');
         }
 
@@ -162,7 +162,7 @@ class points
                 $dbc->db_query('INSERT INTO rank_clusters VALUES(0,\'' . db_escape($bez) .
                     '\',\'' . $dat['members'] . '\',\'' . $dat['points'] . '\',\'' . $av_p . '\',\'' .
                     $dat['pcs'] . '\',\'' . $av_pcs . '\',\'' . $srate . '\');');
-            $dbc->db_query('UPDATE clusters SET points=\'' . $dat['points'] . '\',rank=\'' .
+            $dbc->db_query('UPDATE clusters SET points=\'' . $dat['points'] . '\',`rank`=\'' .
                 db_insert_id() . '\' WHERE id=\'' . db_escape($bez) . '\' LIMIT 1;');
         }
 

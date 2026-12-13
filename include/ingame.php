@@ -19,7 +19,7 @@ class ingame
         global $usrid;
         if ($usr == -1)
             $usr = $usrid;
-        $dbc->db_query('UPDATE users SET ' . $name . '=\'' . db_escape($val) .
+        $dbc->db_query('UPDATE users SET `' . $name . '`=\'' . db_escape($val) .
             '\' WHERE id=' . $usr . ' LIMIT 1');
     }
 
@@ -37,7 +37,7 @@ class ingame
         $s = '';
         foreach ($usr as $bez => $val)
         {
-            $s .= db_escape($bez) . '=\'' . db_escape($val) . '\',';
+            $s .= '`' . db_escape($bez) . '`=\'' . db_escape($val) . '\',';
         }
         $s = trim($s, ',');
         if ($s != '')
@@ -51,7 +51,7 @@ class ingame
         $s = '';
         foreach ($dat as $bez => $val)
         {
-            $s .= db_escape($bez) . '=\'' . db_escape($val) . '\',';
+            $s .= '`' . db_escape($bez) . '`=\'' . db_escape($val) . '\',';
         }
         $s = trim($s, ',');
         if ($s != '')
@@ -65,7 +65,7 @@ class ingame
         $s = '';
         foreach ($pc as $bez => $val)
         {
-            $s .= db_escape($bez) . '=\'' . db_escape($val) . '\',';
+            $s .= '`' . db_escape($bez) . '`=\'' . db_escape($val) . '\',';
         }
         $s = trim($s, ',');
         if (strlen($s) > 4)

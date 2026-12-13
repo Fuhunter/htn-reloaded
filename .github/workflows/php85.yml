@@ -25,7 +25,7 @@ jobs:
       HTN_DB_PASSWORD: htn-ci
     steps:
       - uses: actions/checkout@v4
-      - name: Start PHP 8.5 and MariaDB
+      - name: Start PHP 8.5 and MySQL 8.4
         run: docker compose up -d --build --wait
       - uses: actions/setup-node@v4
         with:
